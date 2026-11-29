@@ -6,14 +6,16 @@ import {
 import { I18nService } from '../../../../shared/presentation/i18n.service';
 import { RoomStatus } from '../../../domain/model/room.entity';
 
-const statusStyles: Record<RoomStatus, { icon: string; severity: TagSeverity }> =
-  {
-    available: { icon: 'check', severity: 'success' },
-    ready: { icon: 'verified', severity: 'success' },
-    occupied: { icon: 'person', severity: 'primary' },
-    'needs-cleaning': { icon: 'cleaning_services', severity: 'secondary' },
-    blocked: { icon: 'block', severity: 'warn' },
-  };
+const statusStyles: Record<
+  RoomStatus,
+  { icon: string; severity: TagSeverity }
+> = {
+  available: { icon: 'check', severity: 'success' },
+  ready: { icon: 'verified', severity: 'success' },
+  occupied: { icon: 'person', severity: 'primary' },
+  'needs-cleaning': { icon: 'cleaning_services', severity: 'secondary' },
+  blocked: { icon: 'block', severity: 'warn' },
+};
 
 /** Tag with the icon and color of the housekeeping status that the API keeps for a room. */
 @Component({

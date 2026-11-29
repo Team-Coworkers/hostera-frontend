@@ -29,13 +29,28 @@ export type PortfolioResponses = [
 export class OverviewApiService extends BaseApiService {
   private readonly propertiesUrl = `${this.baseUrl}${environment.propertiesEndpointPath}`;
 
-  private collection<T>(propertyIds: number[], collection: string): Observable<HttpResponse<T[]>> {
-    if (!propertyIds.length) return of(new HttpResponse<T[]>({ body: [], status: 200 }));
+  private collection<T>(
+    propertyIds: number[],
+    collection: string,
+  ): Observable<HttpResponse<T[]>> {
+    if (!propertyIds.length)
+      return of(new HttpResponse<T[]>({ body: [], status: 200 }));
     return forkJoin(
       propertyIds.map((propertyId) =>
-        this.http.get<T[]>(`${this.propertiesUrl}/${propertyId}/${collection}`, { observe: 'response' }),
+        this.http.get<T[]>(
+          `${this.propertiesUrl}/${propertyId}/${collection}`,
+          { observe: 'response' },
+        ),
       ),
-    ).pipe(map((responses) => new HttpResponse<T[]>({ body: responses.flatMap((response) => response.body ?? []), status: 200 })));
+    ).pipe(
+      map(
+        (responses) =>
+          new HttpResponse<T[]>({
+            body: responses.flatMap((response) => response.body ?? []),
+            status: 200,
+          }),
+      ),
+    );
   }
 
   getPortfolio(): Observable<PortfolioResponses> {
@@ -45,7 +60,10 @@ export class OverviewApiService extends BaseApiService {
         return forkJoin([
           this.collection<PortfolioRoomResource>(propertyIds, 'rooms'),
           this.collection<PortfolioBookingResource>(propertyIds, 'bookings'),
-          this.collection<PortfolioStatusPeriodResource>(propertyIds, 'status-periods'),
+          this.collection<PortfolioStatusPeriodResource>(
+            propertyIds,
+            'status-periods',
+          ),
         ]);
       }),
     );

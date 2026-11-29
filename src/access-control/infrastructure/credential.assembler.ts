@@ -7,7 +7,8 @@ import {
 
 /** Credential as the API answers it: operators are staff member ids and it carries its status now. */
 export type CredentialResource = {
-  [key in keyof CredentialAttributes]?: CredentialAttributes[key] | number | null;
+  [key in keyof CredentialAttributes]?:
+    CredentialAttributes[key] | number | null;
 } & { status?: string };
 
 /** Maps credentials between the API and the workspace, which keeps the operators as text. */
@@ -25,8 +26,9 @@ export class CredentialAssembler {
   }
 
   static toEntitiesFromResponse(response: HttpResponse<unknown>): Credential[] {
-    return resourcesFromResponse<CredentialResource>(response, 'credentials').map((resource) =>
-      this.toEntityFromResource(resource),
-    );
+    return resourcesFromResponse<CredentialResource>(
+      response,
+      'credentials',
+    ).map((resource) => this.toEntityFromResource(resource));
   }
 }

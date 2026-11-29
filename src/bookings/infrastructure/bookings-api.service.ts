@@ -25,55 +25,104 @@ export class BookingsApiService extends BaseApiService {
   }
 
   private static ifMatch(version: number): HttpHeaders {
-    return version > 0 ? new HttpHeaders({ 'If-Match': `"${version}"` }) : new HttpHeaders();
+    return version > 0
+      ? new HttpHeaders({ 'If-Match': `"${version}"` })
+      : new HttpHeaders();
   }
 
   /** @param propertyId - The ID of the property. */
   getBookings(propertyId: number): Observable<HttpResponse<BookingResource[]>> {
-    return this.http.get<BookingResource[]>(this.propertyUrl(propertyId, 'bookings'), { observe: 'response' });
+    return this.http.get<BookingResource[]>(
+      this.propertyUrl(propertyId, 'bookings'),
+      { observe: 'response' },
+    );
   }
 
   getBooking(bookingId: number): Observable<HttpResponse<BookingResource>> {
-    return this.http.get<BookingResource>(`${this.bookingsUrl}/${bookingId}`, { observe: 'response' });
+    return this.http.get<BookingResource>(`${this.bookingsUrl}/${bookingId}`, {
+      observe: 'response',
+    });
   }
 
   /** Creates a pending booking; the platform gives it its code and prices it. */
-  createBooking(propertyId: number, resource: object): Observable<HttpResponse<BookingResource>> {
-    return this.http.post<BookingResource>(this.propertyUrl(propertyId, 'bookings'), resource, { observe: 'response' });
+  createBooking(
+    propertyId: number,
+    resource: object,
+  ): Observable<HttpResponse<BookingResource>> {
+    return this.http.post<BookingResource>(
+      this.propertyUrl(propertyId, 'bookings'),
+      resource,
+      { observe: 'response' },
+    );
   }
 
-  updateBooking(bookingId: number, version: number, resource: object): Observable<HttpResponse<BookingResource>> {
-    return this.http.put<BookingResource>(`${this.bookingsUrl}/${bookingId}`, resource, {
-      headers: BookingsApiService.ifMatch(version),
-      observe: 'response',
-    });
+  updateBooking(
+    bookingId: number,
+    version: number,
+    resource: object,
+  ): Observable<HttpResponse<BookingResource>> {
+    return this.http.put<BookingResource>(
+      `${this.bookingsUrl}/${bookingId}`,
+      resource,
+      {
+        headers: BookingsApiService.ifMatch(version),
+        observe: 'response',
+      },
+    );
   }
 
   /** Confirms, cancels, marks as a no-show or restores a booking. */
-  transitionBooking(bookingId: number, version: number, resource: object): Observable<HttpResponse<BookingResource>> {
-    return this.http.post<BookingResource>(`${this.bookingsUrl}/${bookingId}/transitions`, resource, {
-      headers: BookingsApiService.ifMatch(version),
-      observe: 'response',
-    });
+  transitionBooking(
+    bookingId: number,
+    version: number,
+    resource: object,
+  ): Observable<HttpResponse<BookingResource>> {
+    return this.http.post<BookingResource>(
+      `${this.bookingsUrl}/${bookingId}/transitions`,
+      resource,
+      {
+        headers: BookingsApiService.ifMatch(version),
+        observe: 'response',
+      },
+    );
   }
 
-  checkIn(bookingId: number, version: number, resource: object): Observable<HttpResponse<StayResource>> {
-    return this.http.post<StayResource>(`${this.bookingsUrl}/${bookingId}/check-in`, resource, {
-      headers: BookingsApiService.ifMatch(version),
-      observe: 'response',
-    });
+  checkIn(
+    bookingId: number,
+    version: number,
+    resource: object,
+  ): Observable<HttpResponse<StayResource>> {
+    return this.http.post<StayResource>(
+      `${this.bookingsUrl}/${bookingId}/check-in`,
+      resource,
+      {
+        headers: BookingsApiService.ifMatch(version),
+        observe: 'response',
+      },
+    );
   }
 
-  checkOut(bookingId: number, version: number, resource: object): Observable<HttpResponse<StayResource>> {
-    return this.http.post<StayResource>(`${this.bookingsUrl}/${bookingId}/check-out`, resource, {
-      headers: BookingsApiService.ifMatch(version),
-      observe: 'response',
-    });
+  checkOut(
+    bookingId: number,
+    version: number,
+    resource: object,
+  ): Observable<HttpResponse<StayResource>> {
+    return this.http.post<StayResource>(
+      `${this.bookingsUrl}/${bookingId}/check-out`,
+      resource,
+      {
+        headers: BookingsApiService.ifMatch(version),
+        observe: 'response',
+      },
+    );
   }
 
   /** @param propertyId - The ID of the property. */
   getPayments(propertyId: number): Observable<HttpResponse<PaymentResource[]>> {
-    return this.http.get<PaymentResource[]>(this.propertyUrl(propertyId, 'payments'), { observe: 'response' });
+    return this.http.get<PaymentResource[]>(
+      this.propertyUrl(propertyId, 'payments'),
+      { observe: 'response' },
+    );
   }
 
   createPayment(
@@ -82,9 +131,16 @@ export class BookingsApiService extends BaseApiService {
     idempotencyKey: string,
     resource: object,
   ): Observable<HttpResponse<{ payment: PaymentResource }>> {
-    return this.http.post<{ payment: PaymentResource }>(`${this.bookingsUrl}/${bookingId}/payments`, resource, {
-      headers: BookingsApiService.ifMatch(version).set('Idempotency-Key', idempotencyKey),
-      observe: 'response',
-    });
+    return this.http.post<{ payment: PaymentResource }>(
+      `${this.bookingsUrl}/${bookingId}/payments`,
+      resource,
+      {
+        headers: BookingsApiService.ifMatch(version).set(
+          'Idempotency-Key',
+          idempotencyKey,
+        ),
+        observe: 'response',
+      },
+    );
   }
 }

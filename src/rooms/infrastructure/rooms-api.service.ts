@@ -33,79 +33,162 @@ export class RoomsApiService extends BaseApiService {
   }
 
   getProperties(): Observable<HttpResponse<PropertyResource[]>> {
-    return this.http.get<PropertyResource[]>(this.propertiesUrl, { observe: 'response' });
+    return this.http.get<PropertyResource[]>(this.propertiesUrl, {
+      observe: 'response',
+    });
   }
 
-  getRoomTypes(propertyId: number): Observable<HttpResponse<RoomTypeResource[]>> {
-    return this.http.get<RoomTypeResource[]>(this.propertyUrl(propertyId, 'room-types'), { observe: 'response' });
+  getRoomTypes(
+    propertyId: number,
+  ): Observable<HttpResponse<RoomTypeResource[]>> {
+    return this.http.get<RoomTypeResource[]>(
+      this.propertyUrl(propertyId, 'room-types'),
+      { observe: 'response' },
+    );
   }
 
-  createRoomType(resource: PropertyScoped): Observable<HttpResponse<RoomTypeResource>> {
-    return this.http.post<RoomTypeResource>(this.propertyUrl(resource.propertyId, 'room-types'), resource, { observe: 'response' });
+  createRoomType(
+    resource: PropertyScoped,
+  ): Observable<HttpResponse<RoomTypeResource>> {
+    return this.http.post<RoomTypeResource>(
+      this.propertyUrl(resource.propertyId, 'room-types'),
+      resource,
+      { observe: 'response' },
+    );
   }
 
-  updateRoomType(resource: Identified): Observable<HttpResponse<RoomTypeResource>> {
-    return this.http.put<RoomTypeResource>(this.byIdUrl(environment.roomTypesEndpointPath, resource.id), resource, { observe: 'response' });
+  updateRoomType(
+    resource: Identified,
+  ): Observable<HttpResponse<RoomTypeResource>> {
+    return this.http.put<RoomTypeResource>(
+      this.byIdUrl(environment.roomTypesEndpointPath, resource.id),
+      resource,
+      { observe: 'response' },
+    );
   }
 
   deleteRoomType(id: number): Observable<HttpResponse<unknown>> {
-    return this.http.delete(this.byIdUrl(environment.roomTypesEndpointPath, id), { observe: 'response' });
+    return this.http.delete(
+      this.byIdUrl(environment.roomTypesEndpointPath, id),
+      { observe: 'response' },
+    );
   }
 
   getRooms(propertyId: number): Observable<HttpResponse<RoomResource[]>> {
-    return this.http.get<RoomResource[]>(this.propertyUrl(propertyId, 'rooms'), { observe: 'response' });
+    return this.http.get<RoomResource[]>(
+      this.propertyUrl(propertyId, 'rooms'),
+      { observe: 'response' },
+    );
   }
 
   createRoom(resource: PropertyScoped): Observable<HttpResponse<RoomResource>> {
-    return this.http.post<RoomResource>(this.propertyUrl(resource.propertyId, 'rooms'), resource, { observe: 'response' });
+    return this.http.post<RoomResource>(
+      this.propertyUrl(resource.propertyId, 'rooms'),
+      resource,
+      { observe: 'response' },
+    );
   }
 
   updateRoom(resource: Identified): Observable<HttpResponse<RoomResource>> {
-    return this.http.put<RoomResource>(this.byIdUrl(environment.roomsEndpointPath, resource.id), resource, { observe: 'response' });
+    return this.http.put<RoomResource>(
+      this.byIdUrl(environment.roomsEndpointPath, resource.id),
+      resource,
+      { observe: 'response' },
+    );
   }
 
-  getStatusPeriods(propertyId: number): Observable<HttpResponse<StatusPeriodResource[]>> {
-    return this.http.get<StatusPeriodResource[]>(this.propertyUrl(propertyId, 'status-periods'), { observe: 'response' });
+  getStatusPeriods(
+    propertyId: number,
+  ): Observable<HttpResponse<StatusPeriodResource[]>> {
+    return this.http.get<StatusPeriodResource[]>(
+      this.propertyUrl(propertyId, 'status-periods'),
+      { observe: 'response' },
+    );
   }
 
   /** Sets the status of a room from the start to the end date; `available` clears those days. */
   setRoomStatus(
     roomId: number,
-    resource: { status: string; startDate: string; endDate: string; reason: string },
+    resource: {
+      status: string;
+      startDate: string;
+      endDate: string;
+      reason: string;
+    },
   ): Observable<HttpResponse<StatusPeriodResource[]>> {
-    return this.http.put<StatusPeriodResource[]>(`${this.byIdUrl(environment.roomsEndpointPath, roomId)}/status`, resource, {
-      observe: 'response',
-    });
+    return this.http.put<StatusPeriodResource[]>(
+      `${this.byIdUrl(environment.roomsEndpointPath, roomId)}/status`,
+      resource,
+      {
+        observe: 'response',
+      },
+    );
   }
 
   /** Bookings of the property, read to show which nights each room is held. */
-  getRoomAssignments(propertyId: number): Observable<HttpResponse<RoomAssignmentBookingResource[]>> {
-    return this.http.get<RoomAssignmentBookingResource[]>(this.propertyUrl(propertyId, 'bookings'), { observe: 'response' });
+  getRoomAssignments(
+    propertyId: number,
+  ): Observable<HttpResponse<RoomAssignmentBookingResource[]>> {
+    return this.http.get<RoomAssignmentBookingResource[]>(
+      this.propertyUrl(propertyId, 'bookings'),
+      { observe: 'response' },
+    );
   }
 
-  getRatePlans(propertyId: number): Observable<HttpResponse<RatePlanResource[]>> {
-    return this.http.get<RatePlanResource[]>(this.propertyUrl(propertyId, 'rate-plans'), { observe: 'response' });
+  getRatePlans(
+    propertyId: number,
+  ): Observable<HttpResponse<RatePlanResource[]>> {
+    return this.http.get<RatePlanResource[]>(
+      this.propertyUrl(propertyId, 'rate-plans'),
+      { observe: 'response' },
+    );
   }
 
-  createRatePlan(resource: PropertyScoped): Observable<HttpResponse<RatePlanResource>> {
-    return this.http.post<RatePlanResource>(this.propertyUrl(resource.propertyId, 'rate-plans'), resource, { observe: 'response' });
+  createRatePlan(
+    resource: PropertyScoped,
+  ): Observable<HttpResponse<RatePlanResource>> {
+    return this.http.post<RatePlanResource>(
+      this.propertyUrl(resource.propertyId, 'rate-plans'),
+      resource,
+      { observe: 'response' },
+    );
   }
 
-  updateRatePlan(resource: Identified): Observable<HttpResponse<RatePlanResource>> {
-    return this.http.put<RatePlanResource>(this.byIdUrl(environment.ratePlansEndpointPath, resource.id), resource, { observe: 'response' });
+  updateRatePlan(
+    resource: Identified,
+  ): Observable<HttpResponse<RatePlanResource>> {
+    return this.http.put<RatePlanResource>(
+      this.byIdUrl(environment.ratePlansEndpointPath, resource.id),
+      resource,
+      { observe: 'response' },
+    );
   }
 
-  getDailyRates(propertyId: number): Observable<HttpResponse<DailyRateResource[]>> {
-    return this.http.get<DailyRateResource[]>(this.propertyUrl(propertyId, 'daily-rates'), { observe: 'response' });
+  getDailyRates(
+    propertyId: number,
+  ): Observable<HttpResponse<DailyRateResource[]>> {
+    return this.http.get<DailyRateResource[]>(
+      this.propertyUrl(propertyId, 'daily-rates'),
+      { observe: 'response' },
+    );
   }
 
   /** Prices the nights of a range for a room type; without an amount they cost the base rate again. */
   setDailyRates(
     ratePlanId: number,
-    resource: { roomTypeId: number; startDate: string; endDate: string; amount: number | null },
+    resource: {
+      roomTypeId: number;
+      startDate: string;
+      endDate: string;
+      amount: number | null;
+    },
   ): Observable<HttpResponse<DailyRateResource[]>> {
-    return this.http.put<DailyRateResource[]>(`${this.byIdUrl(environment.ratePlansEndpointPath, ratePlanId)}/daily-rates`, resource, {
-      observe: 'response',
-    });
+    return this.http.put<DailyRateResource[]>(
+      `${this.byIdUrl(environment.ratePlansEndpointPath, ratePlanId)}/daily-rates`,
+      resource,
+      {
+        observe: 'response',
+      },
+    );
   }
 }
