@@ -290,14 +290,17 @@ export class InventoryStore {
           }
         : newInventoryItem;
     return this.trackSaving(
-      firstValueFrom(
-        this.inventoryApi.createInventoryItem(resource),
-      ).then((response) => {
-        const createdInventoryItem =
-          InventoryItemAssembler.toEntityFromResource(response.body!);
-        this.inventoryItems.update((items) => [...items, createdInventoryItem]);
-        return createdInventoryItem;
-      }),
+      firstValueFrom(this.inventoryApi.createInventoryItem(resource)).then(
+        (response) => {
+          const createdInventoryItem =
+            InventoryItemAssembler.toEntityFromResource(response.body!);
+          this.inventoryItems.update((items) => [
+            ...items,
+            createdInventoryItem,
+          ]);
+          return createdInventoryItem;
+        },
+      ),
     );
   }
 
@@ -355,16 +358,19 @@ export class InventoryStore {
           this.inventoryApi.transferStock(
             inventoryItem.propertyId ?? this.currentPropertyId()!,
             {
-            inventoryItemId: inventoryItem.id!,
-            fromLocationId: originLocation.id!,
-            toLocationId: destinationLocation!.id!,
-            quantity: command.quantity,
-            note: command.note,
-            operator: demoOperator,
-          }),
+              inventoryItemId: inventoryItem.id!,
+              fromLocationId: originLocation.id!,
+              toLocationId: destinationLocation!.id!,
+              quantity: command.quantity,
+              note: command.note,
+              operator: demoOperator,
+            },
+          ),
         )
           .then(() =>
-            firstValueFrom(this.inventoryApi.getInventoryItem(inventoryItem.id!)),
+            firstValueFrom(
+              this.inventoryApi.getInventoryItem(inventoryItem.id!),
+            ),
           )
           .then((response) => this.replaceInventoryItem(response.body!)),
       );

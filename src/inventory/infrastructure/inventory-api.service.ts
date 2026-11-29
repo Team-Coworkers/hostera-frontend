@@ -59,7 +59,9 @@ export class InventoryApiService extends BaseApiService {
   }
 
   /** @param id - The ID of the inventory item to fetch. */
-  getInventoryItem(id: number): Observable<HttpResponse<InventoryItemResource>> {
+  getInventoryItem(
+    id: number,
+  ): Observable<HttpResponse<InventoryItemResource>> {
     return this.inventoryItemsEndpoint.getById(id);
   }
 
