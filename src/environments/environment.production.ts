@@ -15,7 +15,7 @@ export const environment = {
   statusPeriodsEndpointPath: '/status-periods',
   bookingsEndpointPath: '/bookings',
   paymentsEndpointPath: '/payments',
-  credentialsEndpointPath: '/credentials',
+  credentialsEndpointPath: '/rfid-credentials',
   staffMembersEndpointPath: '/staff-members',
   accessEventsEndpointPath: '/access-events',
   ratePlansEndpointPath: '/rate-plans',
