@@ -43,7 +43,7 @@
     "needs-attention": "Requiere atención"
   },
   "errors": {
-    "connection": "La API simulada no está disponible. Inicia el servidor e inténtalo de nuevo.",
+    "connection": "La API de Hostera Platform no está disponible. Revisa la conexión e inténtalo de nuevo.",
     "no-properties": "No hay establecimientos configurados.",
     "required-fields": "Completa todos los campos obligatorios.",
     "invalid-email": "Ingresa un correo electrónico válido.",
@@ -74,6 +74,10 @@
     "invalid-payment-method": "Elige un método de pago.",
     "invalid-payment-date": "Elige cuándo se recibió el pago.",
     "payment-exceeds-balance": "Ingresa un monto de hasta {amount}. El pago no se registró.",
-    "key-card-required": "Graba al menos una tarjeta para completar el check-in."
+    "key-card-required": "Graba al menos una tarjeta para completar el check-in.",
+    "invalid-input": "Uno o más valores no son válidos.",
+    "concurrency-conflict": "Otra persona cambió esta reserva mientras tanto. Se volvió a leer: revísala y repite el cambio.",
+    "key-cards-not-issued": "Las tarjetas llave no se emitieron: una tarjeta no es válida o ya la usa otra credencial.",
+    "idempotency-key-reused": "Este pago ya se registró con otros datos."
   }
 }

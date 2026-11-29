@@ -98,6 +98,8 @@ export interface BookingAttributes {
   roomCondition: RoomCondition | null;
   /** Internal note about the departure. */
   departureNote: string;
+  /** Version of the booking on the platform, sent back as If-Match so concurrent changes are refused. */
+  version: number;
 }
 
 /**
@@ -234,6 +236,7 @@ export class Booking implements BookingAttributes {
   checkedOutBy: string | null;
   roomCondition: RoomCondition | null;
   departureNote: string;
+  version: number;
 
   /**
    * @param params - Entity attributes.
@@ -272,6 +275,7 @@ export class Booking implements BookingAttributes {
     checkedOutBy = null,
     roomCondition = null,
     departureNote = '',
+    version = 0,
   }: Partial<BookingAttributes> = {}) {
     this.id = id;
     this.propertyId = propertyId;
@@ -306,6 +310,7 @@ export class Booking implements BookingAttributes {
     this.checkedOutBy = checkedOutBy;
     this.roomCondition = roomCondition;
     this.departureNote = departureNote.trim();
+    this.version = version;
   }
 
   /** Whether the booking keeps its room for its nights. */

@@ -287,9 +287,13 @@ export class BookingDetailComponent {
    * @param operator - Recorded operator.
    */
   private operatorName(operator: string | null): string {
-    return operator === demoOperator
-      ? this.i18n.t('bookings.bookings-terms.demo-operator')
-      : (operator ?? '—');
+    if (operator === demoOperator)
+      return this.i18n.t('bookings.bookings-terms.demo-operator');
+    // The platform records the staff member who made the change
+    const staffMember = this.accessControlStore
+      .staffMembers()
+      .find((member) => String(member.id) === operator);
+    return staffMember?.name ?? operator ?? '—';
   }
 
   /**
