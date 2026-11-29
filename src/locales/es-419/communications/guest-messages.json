@@ -1,0 +1,18 @@
+{
+  "title": "Mensajes al huésped",
+  "help": "Escribe la confirmación de la reserva o el recordatorio de llegada desde su plantilla, en el idioma del huésped. Los mensajes quedan registrados en la reserva; Hostera aún no envía correos.",
+  "templates": {
+    "booking-confirmation": "Confirmación de reserva",
+    "arrival-reminder": "Recordatorio de llegada"
+  },
+  "empty": "No hay mensajes registrados para esta reserva.",
+  "recorded": "Mensaje registrado",
+  "errors": {
+    "connection": "No se pudieron cargar ni guardar los mensajes. Revisa la conexión e inténtalo de nuevo.",
+    "template-not-applicable": "Este mensaje no aplica a la reserva en su estado actual.",
+    "unknown-template": "Elige una plantilla disponible.",
+    "unsupported-language": "El idioma del mensaje no está disponible.",
+    "invalid-input": "Revisa los datos del mensaje e inténtalo de nuevo.",
+    "booking-not-found": "La reserva ya no existe."
+  }
+}

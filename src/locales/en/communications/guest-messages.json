@@ -1,0 +1,18 @@
+{
+  "title": "Messages to the guest",
+  "help": "Write the booking confirmation or the arrival reminder from its template, in the guest's language. Messages are recorded in the booking; Hostera does not send emails yet.",
+  "templates": {
+    "booking-confirmation": "Booking confirmation",
+    "arrival-reminder": "Arrival reminder"
+  },
+  "empty": "No messages recorded for this booking.",
+  "recorded": "Message recorded",
+  "errors": {
+    "connection": "The messages could not be loaded or saved. Check the connection and try again.",
+    "template-not-applicable": "This message does not apply to the booking in its current status.",
+    "unknown-template": "Choose a supported template.",
+    "unsupported-language": "The message language is not supported.",
+    "invalid-input": "Check the message data and try again.",
+    "booking-not-found": "The booking no longer exists."
+  }
+}
