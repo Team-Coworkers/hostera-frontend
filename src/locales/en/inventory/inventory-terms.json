@@ -39,7 +39,7 @@
     "internal-transfer": "Internal transfer"
   },
   "errors": {
-    "connection": "The mock API is unavailable. Start the server and try again.",
+    "connection": "Hostera could not be reached. Check your connection and try again.",
     "no-properties": "No properties are configured.",
     "required-fields": "Complete all required fields.",
     "invalid-unit": "Choose a supported unit.",
