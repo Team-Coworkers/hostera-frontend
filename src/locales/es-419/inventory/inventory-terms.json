@@ -39,7 +39,7 @@
     "internal-transfer": "Traslado interno"
   },
   "errors": {
-    "connection": "La API de demostración no está disponible. Inicia el servidor y reintenta.",
+    "connection": "No se pudo conectar con Hostera. Revisa tu conexión e inténtalo de nuevo.",
     "no-properties": "No hay establecimientos configurados.",
     "required-fields": "Completa todos los campos obligatorios.",
     "invalid-unit": "Selecciona una unidad válida.",
