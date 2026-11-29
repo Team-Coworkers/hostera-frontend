@@ -15,9 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Access control issues staff credentials, revokes and replaces cards through the RFID credential operations of the API. Guest key cards are issued and ended by check-in and check-out in the API.
 - The overview reads the portfolio through the properties of the organization and the rooms, bookings and statuses of each one.
 - Errors of the API (problem details) are shown with their own message in Bookings and Access control.
+- A new inventory item sends its opening quantity, recorded by the API as an `opening-stock` adjustment, and a stock transfer goes to `POST /properties/{propertyId}/stock-transfers`, which moves the stock and records both adjustments in one request. Insufficient stock and the other transfer problems show their own message.
 
 ### Added
 
+- Communications context: the booking detail lists the messages to the guest and writes the booking confirmation or the arrival reminder from its template (`/bookings/{bookingId}/messages`), in English or Spanish. Messages are recorded; no email is sent.
 - `ci.yml` workflow that checks the format and builds the SPA on `develop`, on the feature, fix and chore branches, and on pull requests to `develop` and `main`.
 
 ## [0.6.0] - 2026-11-14
