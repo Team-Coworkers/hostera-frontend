@@ -31,6 +31,9 @@ describe('bearerTokenInterceptor', () => {
     TestBed.inject(SessionStore).start({
       userId: 1,
       username: 'demo@hostera.pe',
+      fullName: 'Demo Operator',
+      role: 'OperationsManager',
+      organizationId: 1,
       token: 'jwt',
     });
   });
