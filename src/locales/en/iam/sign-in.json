@@ -12,5 +12,8 @@
   "demo-detail": "You are viewing sample data.",
   "no-account": "New to Hostera?",
   "create-account": "Choose a plan and create an account",
-  "invalid": "The e-mail or the password is not correct."
+  "invalid": "The e-mail or the password is not correct.",
+  "submitting": "Signing in…",
+  "waking": "Waking up the server. The first sign-in after a while can take up to 2 minutes; keep this page open.",
+  "unavailable": "Hostera could not be reached. Check your connection and try again in a minute."
 }
