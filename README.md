@@ -115,11 +115,13 @@ Open `/inventory` to manage property-scoped storage locations, supplies, stock a
 
 ### Access control
 
-Open `/access-control` to review a property's RFID credentials (guest key cards and staff credentials) with their status, holder, access, and access period. Issue a staff credential for a staff member without another usable credential, revoke an active or scheduled credential with a reason, or replace a card with a newly encoded one. The front desk RFID encoder is simulated in the browser. The access events page lists the day's granted and denied events, which are read-only demonstration data until door readers are connected.
+Open `/access-control` to review a property's RFID credentials (guest key cards and staff credentials) with their status, holder, access, and access period. Issue a staff credential for a staff member without another usable credential, revoke an active or scheduled credential with a reason, or replace a card with a newly encoded one. The front desk RFID encoder is simulated in the browser. The access events page lists the day's granted and denied events, which are read-only demonstration data until door readers are connected. Every operation goes through the RFID credential endpoints of the RESTful API, which reject a card ID already in use.
 
 ## Environment
 
-The SPA connects directly to the API configured in `src/environments/`. `environment.ts` is used by `npm start` and points `hosteraApiUrl` to the local mock at `http://localhost:3000`; `environment.production.ts` replaces it in production builds and points `hosteraApiUrl` to the demonstration mock API on Render, `https://team-coworkers-hostera-api.onrender.com` (see below). Both define the resource paths (`propertiesEndpointPath`, `roomsEndpointPath`, `bookingsEndpointPath`, and the others). When the Spring Boot RESTful API is deployed, `hosteraApiUrl` in `environment.production.ts` is the only value that changes.
+The SPA connects directly to the API configured in `src/environments/`. `environment.ts` is used by `npm start` and points `hosteraApiUrl` to the Spring Boot RESTful API running locally at `http://localhost:8080/api/v1`; `environment.production.ts` replaces it in production builds and points it to the deployed API, `https://hostera-platform-api.onrender.com/api/v1`. Both define the resource paths (`authenticationEndpointPath`, `propertiesEndpointPath`, `roomsEndpointPath`, `bookingsEndpointPath`, `credentialsEndpointPath`, and the others) and `demoOperatorId`, the staff member recorded as the operator of the front desk operations.
+
+To work without the RESTful API, set `hosteraApiUrl` to the local mock API at `http://localhost:3000` (see [Local mock API](#local-mock-api)).
 
 ## External service
 

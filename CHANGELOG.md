@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Sign-in and sign-up call the authentication endpoints of the Hostera Platform RESTful API (`/authentication/sign-in` and `/authentication/sign-up`). Sign-up sends the full name, and the session keeps the full name, role and organization of the user, shown in the account menu. Every request to the API sends the `Accept-Language` header of the selected language, so error messages arrive in English or Spanish.
+- Rooms reads room types, rooms, operational statuses, rate plans and daily rates through the property routes of the API (`/properties/{propertyId}/...`). An operational status or a daily rate over a date range is saved with one request (`PUT /rooms/{roomId}/status`, `PUT /rate-plans/{ratePlanId}/daily-rates`).
+- Bookings creates, edits, confirms, cancels, marks as no-show, restores, checks in and checks out through the booking operations of the API. Changes send the booking version in `If-Match`, and a payment sends an `Idempotency-Key`, so a repeated request records it once. A booking changed by someone else is read again and the user is told.
+- Access control issues staff credentials, revokes and replaces cards through the RFID credential operations of the API. Guest key cards are issued and ended by check-in and check-out in the API.
+- The overview reads the portfolio through the properties of the organization and the rooms, bookings and statuses of each one.
+- Errors of the API (problem details) are shown with their own message in Bookings and Access control.
+
+### Added
+
+- `ci.yml` workflow that checks the format and builds the SPA on `develop`, on the feature, fix and chore branches, and on pull requests to `develop` and `main`.
+
 ## [0.6.0] - 2026-11-14
 
 ### Changed
