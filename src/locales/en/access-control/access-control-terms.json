@@ -55,7 +55,7 @@
     "storage-room": "Storage room"
   },
   "errors": {
-    "connection": "The mock API is unavailable. Start the server and try again.",
+    "connection": "The Hostera Platform API is unavailable. Check the connection and try again.",
     "no-properties": "No properties are configured.",
     "required-fields": "Complete all required fields.",
     "invalid-card-id": "The encoder returned an invalid card ID. Encode the card again.",
@@ -68,6 +68,11 @@
     "staff-member-required": "Choose a staff member of the active property.",
     "staff-credential-exists": "This staff member already holds a credential. Revoke it before issuing another.",
     "key-card-required": "Encode at least one key card.",
-    "not-found": "The credential no longer exists in the active property."
+    "not-found": "The credential no longer exists in the active property.",
+    "invalid-input": "One or more values are not valid.",
+    "duplicate-card-id": "A usable credential of the property already uses this card.",
+    "credential-not-usable": "The credential is expired or revoked.",
+    "credential-not-found": "The credential was not found.",
+    "staff-member-not-found": "The staff member was not found in the property."
   }
 }

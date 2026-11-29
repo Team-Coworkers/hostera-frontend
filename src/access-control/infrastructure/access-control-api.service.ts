@@ -8,55 +8,51 @@ import { CredentialResource } from './credential.assembler';
 import { StaffMemberResource } from './staff-member.assembler';
 
 /**
- * Infrastructure gateway for Access Control bounded-context endpoints.
+ * Infrastructure gateway for the Access Control bounded context. Credentials are never edited:
+ * they are encoded, revoked or replaced through their own operations, which keep the history.
  */
 @Injectable({ providedIn: 'root' })
 export class AccessControlApiService extends BaseApiService {
-  private readonly credentialsEndpoint =
-    this.createEndpoint<CredentialResource>(
-      environment.credentialsEndpointPath,
-    );
-  private readonly staffMembersEndpoint =
-    this.createEndpoint<StaffMemberResource>(
-      environment.staffMembersEndpointPath,
-    );
-  private readonly accessEventsEndpoint =
-    this.createEndpoint<AccessEventResource>(
-      environment.accessEventsEndpointPath,
-    );
+  /** Most recent access events read at once. */
+  static readonly accessEventsPageSize = 200;
 
-  /** @param propertyId - The ID of the property whose credentials are fetched. */
-  getCredentials(
-    propertyId: number,
-  ): Observable<HttpResponse<CredentialResource[]>> {
-    return this.credentialsEndpoint.getAll({ propertyId });
+  private propertyUrl(propertyId: number | null, collection: string): string {
+    return `${this.baseUrl}${environment.propertiesEndpointPath}/${propertyId}/${collection}`;
   }
 
-  /** @param resource - Credential resource payload. */
-  createCredential(
-    resource: object,
-  ): Observable<HttpResponse<CredentialResource>> {
-    return this.credentialsEndpoint.create(resource);
+  private credentialUrl(credentialId: number | null): string {
+    return `${this.baseUrl}${environment.credentialsEndpointPath}/${credentialId}`;
   }
 
-  /** @param resource - Credential resource payload (must include id). */
-  updateCredential(resource: {
-    id: number | null;
-  }): Observable<HttpResponse<CredentialResource>> {
-    return this.credentialsEndpoint.update(resource.id!, resource);
+  getCredentials(propertyId: number): Observable<HttpResponse<CredentialResource[]>> {
+    return this.http.get<CredentialResource[]>(this.propertyUrl(propertyId, 'rfid-credentials'), { observe: 'response' });
   }
 
-  /** @param propertyId - The ID of the property whose staff members are fetched. */
-  getStaffMembers(
-    propertyId: number,
-  ): Observable<HttpResponse<StaffMemberResource[]>> {
-    return this.staffMembersEndpoint.getAll({ propertyId });
+  /** Encodes the credential of a staff member. */
+  issueStaffCredential(propertyId: number | null, resource: object): Observable<HttpResponse<CredentialResource>> {
+    return this.http.post<CredentialResource>(`${this.propertyUrl(propertyId, 'rfid-credentials')}/encode/staff-credential`, resource, {
+      observe: 'response',
+    });
   }
 
-  /** @param propertyId - The ID of the property whose access events are fetched. */
-  getAccessEvents(
-    propertyId: number,
-  ): Observable<HttpResponse<AccessEventResource[]>> {
-    return this.accessEventsEndpoint.getAll({ propertyId });
+  revokeCredential(credentialId: number | null, resource: object): Observable<HttpResponse<CredentialResource>> {
+    return this.http.post<CredentialResource>(`${this.credentialUrl(credentialId)}/revoke`, resource, { observe: 'response' });
+  }
+
+  /** Revokes a credential as replaced and encodes a new card; answers the new credential. */
+  replaceCredential(credentialId: number | null, resource: object): Observable<HttpResponse<CredentialResource>> {
+    return this.http.post<CredentialResource>(`${this.credentialUrl(credentialId)}/replace`, resource, { observe: 'response' });
+  }
+
+  getStaffMembers(propertyId: number): Observable<HttpResponse<StaffMemberResource[]>> {
+    return this.http.get<StaffMemberResource[]>(this.propertyUrl(propertyId, 'staff-members'), { observe: 'response' });
+  }
+
+  /** The most recent access events of the property; X-Total-Count has how many there are. */
+  getAccessEvents(propertyId: number): Observable<HttpResponse<AccessEventResource[]>> {
+    return this.http.get<AccessEventResource[]>(this.propertyUrl(propertyId, 'access-events'), {
+      params: { page: 1, pageSize: AccessControlApiService.accessEventsPageSize },
+      observe: 'response',
+    });
   }
 }

@@ -55,7 +55,7 @@
     "storage-room": "Almacén"
   },
   "errors": {
-    "connection": "La API simulada no está disponible. Inicia el servidor e inténtalo de nuevo.",
+    "connection": "La API de Hostera Platform no está disponible. Revisa la conexión e inténtalo de nuevo.",
     "no-properties": "No hay establecimientos configurados.",
     "required-fields": "Completa todos los campos obligatorios.",
     "invalid-card-id": "El lector devolvió un ID de tarjeta no válido. Graba la tarjeta otra vez.",
@@ -68,6 +68,11 @@
     "staff-member-required": "Elige a una persona del personal del establecimiento activo.",
     "staff-credential-exists": "Esta persona ya tiene una credencial. Revócala antes de emitir otra.",
     "key-card-required": "Graba al menos una tarjeta.",
-    "not-found": "La credencial ya no existe en el establecimiento activo."
+    "not-found": "La credencial ya no existe en el establecimiento activo.",
+    "invalid-input": "Uno o más valores no son válidos.",
+    "duplicate-card-id": "Una credencial utilizable del establecimiento ya usa esta tarjeta.",
+    "credential-not-usable": "La credencial está vencida o revocada.",
+    "credential-not-found": "No se encontró la credencial.",
+    "staff-member-not-found": "No se encontró al miembro del personal en el establecimiento."
   }
 }

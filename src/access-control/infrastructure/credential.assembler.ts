@@ -5,30 +5,28 @@ import {
   CredentialAttributes,
 } from '../domain/model/credential.entity';
 
-/** Resource payload of a credential, as exchanged with the API. */
-export type CredentialResource = Partial<CredentialAttributes>;
+/** Credential as the API answers it: operators are staff member ids and it carries its status now. */
+export type CredentialResource = {
+  [key in keyof CredentialAttributes]?: CredentialAttributes[key] | number | null;
+} & { status?: string };
 
-/**
- * Maps credential resources into Access Control domain entities.
- */
+/** Maps credentials between the API and the workspace, which keeps the operators as text. */
 export class CredentialAssembler {
-  /**
-   * @param resource - Credential resource payload.
-   * @returns Credential entity.
-   */
   static toEntityFromResource(resource: CredentialResource): Credential {
-    return new Credential({ ...resource });
+    const { status: _status, ...attributes } = resource;
+    void _status;
+    return new Credential({
+      ...attributes,
+      bookingCode: resource.bookingCode ?? '',
+      revocationNote: resource.revocationNote ?? '',
+      issuedBy: resource.issuedBy == null ? null : String(resource.issuedBy),
+      revokedBy: resource.revokedBy == null ? null : String(resource.revokedBy),
+    } as Partial<CredentialAttributes>);
   }
 
-  /**
-   * Parses credential resources from a response and maps them into entities.
-   * @param response - HTTP response with credential resources.
-   * @returns Credential entities.
-   */
   static toEntitiesFromResponse(response: HttpResponse<unknown>): Credential[] {
-    return resourcesFromResponse<CredentialResource>(
-      response,
-      'credentials',
-    ).map((resource) => this.toEntityFromResource(resource));
+    return resourcesFromResponse<CredentialResource>(response, 'credentials').map((resource) =>
+      this.toEntityFromResource(resource),
+    );
   }
 }
