@@ -137,13 +137,16 @@ export class SignUpComponent {
       };
       this.loading.set(true);
       this.authentication
-        .signUp(credentials)
+        .signUp({ ...credentials, fullName: registration.fullName.trim() })
         .pipe(switchMap(() => this.authentication.signIn(credentials)))
         .subscribe({
           next: (user) => {
             this.session.start({
               userId: user.id,
               username: user.username,
+              fullName: user.fullName,
+              role: user.role,
+              organizationId: user.organizationId,
               token: user.token,
             });
             this.loading.set(false);

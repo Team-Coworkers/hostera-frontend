@@ -68,6 +68,9 @@ export class SignInComponent {
             this.session.start({
               userId: user.id,
               username: user.username,
+              fullName: user.fullName,
+              role: user.role,
+              organizationId: user.organizationId,
               token: user.token,
             });
             this.loading.set(false);

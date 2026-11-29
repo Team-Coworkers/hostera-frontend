@@ -62,7 +62,10 @@
                 currentOperator().name
               }}</span>
               <span class="text-sm text-color-secondary white-space-nowrap">{{
-                'shared.app-layout.operator-role' | translate
+                (currentOperator().role
+                  ? 'shared.app-layout.roles.' + currentOperator().role
+                  : 'shared.app-layout.operator-role'
+                ) | translate
               }}</span>
             </div>
           }
