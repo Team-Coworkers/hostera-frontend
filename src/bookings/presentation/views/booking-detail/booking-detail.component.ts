@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { Router, RouterLink } from '@angular/router';
 import { AccessControlStore } from '../../../../access-control/application/access-control.store';
 import { CredentialStatusTagComponent } from '../../../../access-control/presentation/components/credential-status-tag/credential-status-tag.component';
+import { GuestMessagesComponent } from '../../../../communications/presentation/components/guest-messages/guest-messages.component';
 import { RoomsStore } from '../../../../rooms/application/rooms.store';
 import {
   CalendarDate,
@@ -58,6 +59,7 @@ const statusPanels: Partial<Record<BookingStatus, string>> = {
 @Component({
   selector: 'app-booking-detail',
   imports: [
+    GuestMessagesComponent,
     RouterLink,
     MatButtonModule,
     MatDividerModule,

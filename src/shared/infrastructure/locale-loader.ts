@@ -54,6 +54,7 @@ export const localeNamespaces: Record<string, string[]> = {
     'access-event-list',
     'access-event-drawer',
   ],
+  communications: ['guest-messages'],
   overview: [
     'overview-view',
     'overview-panel',
