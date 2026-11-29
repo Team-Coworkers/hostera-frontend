@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-11-29
+
+### Fixed
+
+- Sign-in explains, after four seconds of waiting, that the hosted API is waking up and the first sign-in can take up to two minutes, and the button shows that it is signing in. A failure to reach the API is no longer reported as a wrong e-mail or password.
+
 ## [0.7.0] - 2026-11-29
 
 ### Changed

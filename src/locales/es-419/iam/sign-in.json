@@ -12,5 +12,8 @@
   "demo-detail": "Estás viendo datos de ejemplo.",
   "no-account": "¿Eres nuevo en Hostera?",
   "create-account": "Elige un plan y crea una cuenta",
-  "invalid": "El correo o la contraseña no son correctos."
+  "invalid": "El correo o la contraseña no son correctos.",
+  "submitting": "Iniciando sesión…",
+  "waking": "Despertando el servidor. El primer inicio de sesión después de un rato puede tardar hasta 2 minutos; mantén esta página abierta.",
+  "unavailable": "No se pudo conectar con Hostera. Revisa tu conexión e inténtalo de nuevo en un minuto."
 }
