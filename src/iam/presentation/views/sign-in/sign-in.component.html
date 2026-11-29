@@ -59,9 +59,21 @@
       </app-message>
     }
 
+    @if (unavailable()) {
+      <app-message severity="error">
+        {{ i18n.t('iam.sign-in.unavailable') }}
+      </app-message>
+    }
+
+    @if (waking()) {
+      <app-message severity="info">
+        {{ i18n.t('iam.sign-in.waking') }}
+      </app-message>
+    }
+
     <button mat-flat-button type="submit" class="w-full" [disabled]="loading()">
-      <mat-icon>login</mat-icon>
-      {{ i18n.t('iam.sign-in.submit') }}
+      <mat-icon>{{ loading() ? 'hourglass_top' : 'login' }}</mat-icon>
+      {{ i18n.t(loading() ? 'iam.sign-in.submitting' : 'iam.sign-in.submit') }}
     </button>
   </form>
 
