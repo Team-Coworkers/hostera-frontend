@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
 ### Changed
 
 - Sign-in and sign-up call the authentication endpoints of the Hostera Platform RESTful API (`/authentication/sign-in` and `/authentication/sign-up`). Sign-up sends the full name, and the session keeps the full name, role and organization of the user, shown in the account menu. Every request to the API sends the `Accept-Language` header of the selected language, so error messages arrive in English or Spanish.
@@ -15,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Access control issues staff credentials, revokes and replaces cards through the RFID credential operations of the API. Guest key cards are issued and ended by check-in and check-out in the API.
 - The overview reads the portfolio through the properties of the organization and the rooms, bookings and statuses of each one.
 - Errors of the API (problem details) are shown with their own message in Bookings and Access control.
+- The connection error of Inventory, Rooms and the overview no longer refers to the mock API.
 - A new inventory item sends its opening quantity, recorded by the API as an `opening-stock` adjustment, and a stock transfer goes to `POST /properties/{propertyId}/stock-transfers`, which moves the stock and records both adjustments in one request. Insufficient stock and the other transfer problems show their own message.
 
 ### Added
