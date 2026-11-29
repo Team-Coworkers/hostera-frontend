@@ -4,7 +4,9 @@ import { RatePlan, RatePlanAttributes } from '../domain/model/rate-plan.entity';
 
 /** Resource payload of a rate plan, as exchanged with the API. */
 /** The API exchanges a list of included services; the workspace sells one per rate plan. */
-export type RatePlanResource = Partial<Omit<RatePlanAttributes, 'includedServices'>> & {
+export type RatePlanResource = Partial<
+  Omit<RatePlanAttributes, 'includedServices'>
+> & {
   includedServices?: string[] | string;
   currency?: string;
 };
@@ -34,7 +36,9 @@ export class RatePlanAssembler {
     return {
       ...ratePlan,
       includedServices: [ratePlan.includedServices],
-      cancellationPolicy: ratePlan.refundable ? ratePlan.cancellationPolicy : null,
+      cancellationPolicy: ratePlan.refundable
+        ? ratePlan.cancellationPolicy
+        : null,
     };
   }
 

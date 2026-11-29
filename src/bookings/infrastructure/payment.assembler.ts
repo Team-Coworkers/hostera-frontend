@@ -12,11 +12,14 @@ export class PaymentAssembler {
     return new Payment({
       ...resource,
       reference: resource.reference ?? '',
-      recordedBy: resource.recordedBy == null ? '' : String(resource.recordedBy),
+      recordedBy:
+        resource.recordedBy == null ? '' : String(resource.recordedBy),
     } as Partial<PaymentAttributes>);
   }
 
   static toEntitiesFromResponse(response: HttpResponse<unknown>): Payment[] {
-    return resourcesFromResponse<PaymentResource>(response, 'payments').map((resource) => this.toEntityFromResource(resource));
+    return resourcesFromResponse<PaymentResource>(response, 'payments').map(
+      (resource) => this.toEntityFromResource(resource),
+    );
   }
 }

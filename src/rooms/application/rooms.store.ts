@@ -563,15 +563,18 @@ export class RoomsStore {
     this.ensureKnownRoomTypes(ratePlan);
     this.ensureUniqueRatePlanName(ratePlan);
     return this.trackSaving(
-      firstValueFrom(this.roomsApi.createRatePlan({ propertyId: ratePlan.propertyId, ...RatePlanAssembler.toResourceFromEntity(ratePlan) })).then(
-        (response) => {
-          const newRatePlan = RatePlanAssembler.toEntityFromResource(
-            response.body!,
-          );
-          this.ratePlans.update((entries) => [...entries, newRatePlan]);
-          return newRatePlan;
-        },
-      ),
+      firstValueFrom(
+        this.roomsApi.createRatePlan({
+          propertyId: ratePlan.propertyId,
+          ...RatePlanAssembler.toResourceFromEntity(ratePlan),
+        }),
+      ).then((response) => {
+        const newRatePlan = RatePlanAssembler.toEntityFromResource(
+          response.body!,
+        );
+        this.ratePlans.update((entries) => [...entries, newRatePlan]);
+        return newRatePlan;
+      }),
     );
   }
 
@@ -586,7 +589,12 @@ export class RoomsStore {
     this.ensureKnownRoomTypes(ratePlan);
     this.ensureUniqueRatePlanName(ratePlan);
     return this.trackSaving(
-      firstValueFrom(this.roomsApi.updateRatePlan({ id: ratePlan.id, ...RatePlanAssembler.toResourceFromEntity(ratePlan) })).then((response) =>
+      firstValueFrom(
+        this.roomsApi.updateRatePlan({
+          id: ratePlan.id,
+          ...RatePlanAssembler.toResourceFromEntity(ratePlan),
+        }),
+      ).then((response) =>
         this.replaceEntity(
           this.ratePlans,
           RatePlanAssembler.toEntityFromResource(response.body!),

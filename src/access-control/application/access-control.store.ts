@@ -23,7 +23,10 @@ import { StaffMember } from '../domain/model/staff-member.entity';
 import { RevokeCredentialCommand } from '../domain/revoke-credential.command';
 import { AccessControlApiService } from '../infrastructure/access-control-api.service';
 import { AccessEventAssembler } from '../infrastructure/access-event.assembler';
-import { CredentialAssembler, CredentialResource } from '../infrastructure/credential.assembler';
+import {
+  CredentialAssembler,
+  CredentialResource,
+} from '../infrastructure/credential.assembler';
 import { RfidEncoderService } from '../infrastructure/rfid-encoder.service';
 import { StaffMemberAssembler } from '../infrastructure/staff-member.assembler';
 
@@ -205,7 +208,9 @@ export class AccessControlStore {
         // A refused operation is explained with the code of its problem detail, such as DuplicateCardId
         const code = errorCodeOf(error);
         throw code
-          ? new AccessControlError(code.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase())
+          ? new AccessControlError(
+              code.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+            )
           : error;
       })
       .finally(() => this.saving.set(false));
@@ -236,10 +241,6 @@ export class AccessControlStore {
   resetEncoder(): void {
     this.encoderState.set('ready');
   }
-
-
-
-
 
   /**
    * Issues a staff credential on a new key card; a staff member holds at most one usable credential.
@@ -310,7 +311,12 @@ export class AccessControlStore {
     const { credentialId, reason, note } = command;
     const credential = this.getCredentialById(credentialId);
     if (!credential) throw new AccessControlError('not-found');
-    credential.revoke({ reason, note, at: this.now(), by: String(environment.demoOperatorId) });
+    credential.revoke({
+      reason,
+      note,
+      at: this.now(),
+      by: String(environment.demoOperatorId),
+    });
     return this.saveCredential(
       this.accessControlApi.revokeCredential(credentialId, {
         reason,
@@ -329,7 +335,11 @@ export class AccessControlStore {
   async replaceCredential(credentialId: number): Promise<Credential> {
     const credential = this.getCredentialById(credentialId);
     if (!credential) throw new AccessControlError('not-found');
-    credential.revoke({ reason: 'replaced', at: this.now(), by: String(environment.demoOperatorId) });
+    credential.revoke({
+      reason: 'replaced',
+      at: this.now(),
+      by: String(environment.demoOperatorId),
+    });
     const cardId = await this.encodeKeyCard();
     const replacement = await this.saveCredential(
       this.accessControlApi.replaceCredential(credentialId, {
@@ -346,13 +356,17 @@ export class AccessControlStore {
    * Sends an operation that answers one credential and keeps it in local state.
    * @param request - Encode, revoke or replace request.
    */
-  private saveCredential(request: Observable<HttpResponse<CredentialResource>>): Promise<Credential> {
+  private saveCredential(
+    request: Observable<HttpResponse<CredentialResource>>,
+  ): Promise<Credential> {
     return this.trackSaving(
       firstValueFrom(request).then((response) => {
         const saved = CredentialAssembler.toEntityFromResource(response.body!);
         this.credentials.update((credentials) =>
           credentials.some((entry) => entry.id === saved.id)
-            ? credentials.map((entry) => (entry.id === saved.id ? saved : entry))
+            ? credentials.map((entry) =>
+                entry.id === saved.id ? saved : entry,
+              )
             : [saved, ...credentials],
         );
         return saved;

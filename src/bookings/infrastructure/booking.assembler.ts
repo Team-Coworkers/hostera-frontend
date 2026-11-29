@@ -7,8 +7,20 @@ export type BookingResource = {
   [key in keyof BookingAttributes]?: BookingAttributes[key] | number | null;
 };
 
-const operatorFields = ['confirmedBy', 'cancelledBy', 'noShowBy', 'checkedInBy', 'checkedOutBy'] as const;
-const textFields = ['guestPhone', 'guestRequest', 'cancellationNote', 'guestDocumentNumber', 'departureNote'] as const;
+const operatorFields = [
+  'confirmedBy',
+  'cancelledBy',
+  'noShowBy',
+  'checkedInBy',
+  'checkedOutBy',
+] as const;
+const textFields = [
+  'guestPhone',
+  'guestRequest',
+  'cancellationNote',
+  'guestDocumentNumber',
+  'departureNote',
+] as const;
 
 /**
  * Maps bookings between the API and the workspace. The workspace keeps the operators as text and
@@ -18,14 +30,18 @@ export class BookingAssembler {
   static toEntityFromResource(resource: BookingResource): Booking {
     const attributes: Record<string, unknown> = { ...resource };
     for (const field of operatorFields)
-      attributes[field] = resource[field] == null ? null : String(resource[field]);
+      attributes[field] =
+        resource[field] == null ? null : String(resource[field]);
     for (const field of textFields) attributes[field] = resource[field] ?? '';
-    if (typeof resource.createdAt === 'string') attributes['createdAt'] = resource.createdAt.slice(0, 10);
+    if (typeof resource.createdAt === 'string')
+      attributes['createdAt'] = resource.createdAt.slice(0, 10);
     return new Booking(attributes as Partial<BookingAttributes>);
   }
 
   static toEntitiesFromResponse(response: HttpResponse<unknown>): Booking[] {
-    return resourcesFromResponse<BookingResource>(response, 'bookings').map((resource) => this.toEntityFromResource(resource));
+    return resourcesFromResponse<BookingResource>(response, 'bookings').map(
+      (resource) => this.toEntityFromResource(resource),
+    );
   }
 
   /** @returns the body that creates or changes a booking. */

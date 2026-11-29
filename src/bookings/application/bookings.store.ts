@@ -19,8 +19,14 @@ import { CheckOutBookingCommand } from '../domain/check-out-booking.command';
 import { Booking, PaymentStatus } from '../domain/model/booking.entity';
 import { BookingsError } from '../domain/model/bookings.error';
 import { Payment } from '../domain/model/payment.entity';
-import { BookingAssembler, BookingResource } from '../infrastructure/booking.assembler';
-import { BookingsApiService, StayResource } from '../infrastructure/bookings-api.service';
+import {
+  BookingAssembler,
+  BookingResource,
+} from '../infrastructure/booking.assembler';
+import {
+  BookingsApiService,
+  StayResource,
+} from '../infrastructure/bookings-api.service';
 import { PaymentAssembler } from '../infrastructure/payment.assembler';
 
 /** Operator recorded in booking status changes until IAM is implemented. */
@@ -251,7 +257,9 @@ export class BookingsStore {
     const code = errorCodeOf(error);
     if (!code) return error;
     if (code === 'BookingNotFound') return new BookingsError('not-found');
-    return new BookingsError(code.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase());
+    return new BookingsError(
+      code.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+    );
   }
 
   /**
@@ -272,7 +280,9 @@ export class BookingsStore {
           BookingAssembler.toSaveResourceFromEntity(booking),
         ),
       ).then((response) => {
-        const newBooking = BookingAssembler.toEntityFromResource(response.body!);
+        const newBooking = BookingAssembler.toEntityFromResource(
+          response.body!,
+        );
         this.bookings.update((bookings) => [...bookings, newBooking]);
         this.roomsStore.fetchRoomAssignments();
         return newBooking;
@@ -312,9 +322,14 @@ export class BookingsStore {
     request: Observable<HttpResponse<BookingResource>>,
   ): Promise<Booking> {
     return this.trackSaving(
-      firstValueFrom(request).then((response) => this.replaceBooking(response.body!)),
+      firstValueFrom(request).then((response) =>
+        this.replaceBooking(response.body!),
+      ),
     ).catch((error) => {
-      if (error instanceof BookingsError && error.code === 'concurrency-conflict')
+      if (
+        error instanceof BookingsError &&
+        error.code === 'concurrency-conflict'
+      )
         this.fetchBookings();
       throw error;
     });
@@ -324,7 +339,9 @@ export class BookingsStore {
   private replaceBooking(resource: BookingResource): Booking {
     const savedBooking = BookingAssembler.toEntityFromResource(resource);
     this.bookings.update((bookings) =>
-      bookings.map((entry) => (entry.id === savedBooking.id ? savedBooking : entry)),
+      bookings.map((entry) =>
+        entry.id === savedBooking.id ? savedBooking : entry,
+      ),
     );
     this.roomsStore.fetchRoomAssignments();
     return savedBooking;
@@ -366,15 +383,22 @@ export class BookingsStore {
     const idempotencyKey = crypto.randomUUID();
     return this.trackSaving(
       firstValueFrom(
-        this.bookingsApi.createPayment(booking.id!, booking.version, idempotencyKey, {
-          amount: payment.amount,
-          method: payment.method,
-          paidAt: payment.paidAt || null,
-          reference: payment.reference || null,
-          recordedBy: environment.demoOperatorId,
-        }),
+        this.bookingsApi.createPayment(
+          booking.id!,
+          booking.version,
+          idempotencyKey,
+          {
+            amount: payment.amount,
+            method: payment.method,
+            paidAt: payment.paidAt || null,
+            reference: payment.reference || null,
+            recordedBy: environment.demoOperatorId,
+          },
+        ),
       ).then((response) => {
-        const savedPayment = PaymentAssembler.toEntityFromResource(response.body!.payment);
+        const savedPayment = PaymentAssembler.toEntityFromResource(
+          response.body!.payment,
+        );
         this.payments.update((payments) => [...payments, savedPayment]);
         // The payment changed the version of the booking
         this.refreshBooking(booking.id!);
@@ -398,8 +422,13 @@ export class BookingsStore {
    * @throws BookingsError When the booking cannot be checked in or no key card was encoded.
    */
   async checkInBooking(command: CheckInBookingCommand): Promise<Booking> {
-    const { bookingId, documentType, documentNumber, documentVerified, keyCardIds } =
-      command;
+    const {
+      bookingId,
+      documentType,
+      documentNumber,
+      documentVerified,
+      keyCardIds,
+    } = command;
     const booking = this.requireBooking(bookingId);
     booking.checkIn({
       today: this.today(),
@@ -453,9 +482,13 @@ export class BookingsStore {
   }
 
   /** Sends a check-in or check-out and keeps the booking it answers. */
-  private saveStay(request: Observable<HttpResponse<StayResource>>): Promise<Booking> {
+  private saveStay(
+    request: Observable<HttpResponse<StayResource>>,
+  ): Promise<Booking> {
     return this.saveChanges(
-      request.pipe(map((response) => response.clone({ body: response.body!.booking }))),
+      request.pipe(
+        map((response) => response.clone({ body: response.body!.booking })),
+      ),
     );
   }
 
@@ -480,7 +513,10 @@ export class BookingsStore {
    */
   confirmBooking(bookingId: number): Promise<Booking> {
     const booking = this.requireBooking(bookingId);
-    booking.confirm(new Date().toISOString(), String(environment.demoOperatorId));
+    booking.confirm(
+      new Date().toISOString(),
+      String(environment.demoOperatorId),
+    );
     return this.transition(booking, { status: 'confirmed' });
   }
 
@@ -492,7 +528,12 @@ export class BookingsStore {
   cancelBooking(command: CancelBookingCommand): Promise<Booking> {
     const { bookingId, reason, note } = command;
     const booking = this.requireBooking(bookingId);
-    booking.cancel({ reason, note, at: new Date().toISOString(), by: String(environment.demoOperatorId) });
+    booking.cancel({
+      reason,
+      note,
+      at: new Date().toISOString(),
+      by: String(environment.demoOperatorId),
+    });
     return this.transition(booking, {
       status: 'cancelled',
       cancellationReason: reason,
@@ -507,7 +548,11 @@ export class BookingsStore {
    */
   markNoShow(bookingId: number): Promise<Booking> {
     const booking = this.requireBooking(bookingId);
-    booking.markNoShow(this.today(), new Date().toISOString(), String(environment.demoOperatorId));
+    booking.markNoShow(
+      this.today(),
+      new Date().toISOString(),
+      String(environment.demoOperatorId),
+    );
     return this.transition(booking, { status: 'no-show' });
   }
 
