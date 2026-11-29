@@ -101,7 +101,7 @@ The start page (`/`) summarizes the active property: room revenue and occupancy 
 
 ### Bookings
 
-Open `/bookings` to list a property's bookings, filter them by guest, booking code, stay period, or status, and open a booking's detail. Create bookings with the guest's contact details, stay dates, guests, room type, room, and rate plan; rooms already booked or Blocked or Out of service for those nights cannot be chosen, and the estimated total adds each night's rate. New bookings start as Pending, and only pending or confirmed bookings can be edited. From a booking's detail, confirm a pending booking, cancel a pending or confirmed one with a reason, mark a confirmed booking as no-show from its check-in day, restore a cancelled booking as Pending before its stay starts while the room is free, or duplicate a cancelled or no-show booking into a new one. Cancelled and no-show bookings release their room. Record payments received outside Hostera up to the balance due, check in a confirmed booking on one of its nights after verifying the guest's identity document (a balance due does not block it), and check out a stay in progress once nothing is owed, reporting the room condition; leaving early releases the remaining nights. Check-in also encodes at least one RFID key card for the guest, and check-out ends the booking's key cards. The property selection is shared with the Rooms workspace.
+Open `/bookings` to list a property's bookings, filter them by guest, booking code, stay period, or status, and open a booking's detail. Create bookings with the guest's contact details, stay dates, guests, room type, room, and rate plan; rooms already booked or Blocked or Out of service for those nights cannot be chosen, and the estimated total adds each night's rate. New bookings start as Pending, and only pending or confirmed bookings can be edited. From a booking's detail, confirm a pending booking, cancel a pending or confirmed one with a reason, mark a confirmed booking as no-show from its check-in day, restore a cancelled booking as Pending before its stay starts while the room is free, or duplicate a cancelled or no-show booking into a new one. Cancelled and no-show bookings release their room. Record payments received outside Hostera up to the balance due, check in a confirmed booking on one of its nights after verifying the guest's identity document (a balance due does not block it), and check out a stay in progress once nothing is owed, reporting the room condition; leaving early releases the remaining nights. The detail also writes messages to the guest from the booking confirmation and arrival reminder templates; they are recorded in the booking and no email is sent. Check-in also encodes at least one RFID key card for the guest, and check-out ends the booking's key cards. The property selection is shared with the Rooms workspace.
 
 ### Rooms
 
@@ -111,7 +111,7 @@ The Rates tab shows a rate plan's nightly rates for its active room types across
 
 ### Inventory
 
-Open `/inventory` to manage property-scoped storage locations, supplies, stock adjustments, and internal transfers.
+Open `/inventory` to manage property-scoped storage locations, supplies, stock adjustments, and internal transfers. A new supply starts with its opening quantity at its primary location, and a transfer never leaves negative stock.
 
 ### Access control
 
