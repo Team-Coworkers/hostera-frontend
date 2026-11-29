@@ -9,8 +9,9 @@ import {
   WritableSignal,
 } from '@angular/core';
 import { firstValueFrom, Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { errorCodeOf } from '../../shared/infrastructure/problem-details';
 import { RoomsStore } from '../../rooms/application/rooms.store';
-import { IssueGuestKeyCardsCommand } from '../domain/issue-guest-key-cards.command';
 import { IssueStaffCredentialCommand } from '../domain/issue-staff-credential.command';
 import { AccessControlError } from '../domain/model/access-control.error';
 import { AccessEvent } from '../domain/model/access-event.entity';
@@ -22,12 +23,14 @@ import { StaffMember } from '../domain/model/staff-member.entity';
 import { RevokeCredentialCommand } from '../domain/revoke-credential.command';
 import { AccessControlApiService } from '../infrastructure/access-control-api.service';
 import { AccessEventAssembler } from '../infrastructure/access-event.assembler';
-import { CredentialAssembler } from '../infrastructure/credential.assembler';
+import {
+  CredentialAssembler,
+  CredentialResource,
+} from '../infrastructure/credential.assembler';
 import { RfidEncoderService } from '../infrastructure/rfid-encoder.service';
 import { StaffMemberAssembler } from '../infrastructure/staff-member.assembler';
 
 /** Operator recorded in credential changes until IAM is implemented. */
-const demoOperator = 'Demo operator';
 
 /** Local hour at which guest key cards stop opening doors on the check-out day. */
 const checkOutHour = 11;
@@ -202,7 +205,13 @@ export class AccessControlStore {
     return request
       .catch((error) => {
         this.recordError(error);
-        throw error;
+        // A refused operation is explained with the code of its problem detail, such as DuplicateCardId
+        const code = errorCodeOf(error);
+        throw code
+          ? new AccessControlError(
+              code.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+            )
+          : error;
       })
       .finally(() => this.saving.set(false));
   }
@@ -231,58 +240,6 @@ export class AccessControlStore {
   /** Returns the encoder to its ready state, such as when a new card is placed. */
   resetEncoder(): void {
     this.encoderState.set('ready');
-  }
-
-  /**
-   * Persists new credentials and appends them to local state.
-   * @param newCredentials - Credentials to persist.
-   * @returns Persisted credentials.
-   */
-  private saveNewCredentials(
-    newCredentials: Credential[],
-  ): Promise<Credential[]> {
-    newCredentials.forEach((credential) => credential.validate());
-    return this.trackSaving(
-      Promise.all(
-        newCredentials.map((credential) =>
-          firstValueFrom(this.accessControlApi.createCredential(credential)),
-        ),
-      ).then((responses) => {
-        const saved = responses.map((response) =>
-          CredentialAssembler.toEntityFromResource(response.body!),
-        );
-        this.credentials.update((credentials) => [...credentials, ...saved]);
-        return saved;
-      }),
-    );
-  }
-
-  /**
-   * Persists changed credentials and replaces them in local state.
-   * @param changedCredentials - Credentials to persist.
-   * @returns Persisted credentials.
-   */
-  private saveChangedCredentials(
-    changedCredentials: Credential[],
-  ): Promise<Credential[]> {
-    return this.trackSaving(
-      Promise.all(
-        changedCredentials.map((credential) =>
-          firstValueFrom(this.accessControlApi.updateCredential(credential)),
-        ),
-      ).then((responses) => {
-        const saved = responses.map((response) =>
-          CredentialAssembler.toEntityFromResource(response.body!),
-        );
-        this.credentials.update((credentials) =>
-          credentials.map(
-            (entry) =>
-              saved.find((credential) => credential.id === entry.id) ?? entry,
-          ),
-        );
-        return saved;
-      }),
-    );
   }
 
   /**
@@ -316,14 +273,20 @@ export class AccessControlStore {
       validFrom: issuedAt,
       validUntil,
       issuedAt,
-      issuedBy: demoOperator,
+      issuedBy: String(environment.demoOperatorId),
     });
     draft.validate();
     const cardId = await this.encodeKeyCard();
-    const [credential] = await this.saveNewCredentials([
-      new Credential({ ...draft, cardId }),
-    ]);
-    return credential!;
+    return this.saveCredential(
+      this.accessControlApi.issueStaffCredential(this.currentPropertyId(), {
+        staffMemberId,
+        scope,
+        validFrom: draft.validFrom,
+        validUntil: draft.validUntil,
+        cardId,
+        issuedBy: environment.demoOperatorId,
+      }),
+    );
   }
 
   /**
@@ -334,61 +297,6 @@ export class AccessControlStore {
   guestAccessEnd(checkOutDate: string): string {
     const [year, month, day] = checkOutDate.split('-').map(Number);
     return new Date(year!, month! - 1, day!, checkOutHour).toISOString();
-  }
-
-  /**
-   * Registers the key cards encoded for a guest during check-in, valid from now until the check-out time.
-   * @param command - Issue command.
-   * @returns Issued key cards.
-   * @throws AccessControlError When a business rule is violated.
-   */
-  issueGuestKeyCards(
-    command: IssueGuestKeyCardsCommand,
-  ): Promise<Credential[]> {
-    const {
-      bookingId,
-      bookingCode,
-      roomId,
-      holderName,
-      checkOutDate,
-      cardIds,
-    } = command;
-    if (!cardIds.length) throw new AccessControlError('key-card-required');
-    const issuedAt = this.now();
-    return this.saveNewCredentials(
-      cardIds.map(
-        (cardId) =>
-          new Credential({
-            propertyId: this.currentPropertyId(),
-            cardId,
-            type: 'guest-key-card',
-            holderName,
-            bookingId,
-            bookingCode,
-            roomId,
-            validFrom: issuedAt,
-            validUntil: this.guestAccessEnd(checkOutDate),
-            issuedAt,
-            issuedBy: demoOperator,
-          }),
-      ),
-    );
-  }
-
-  /**
-   * Ends the usable key cards of a booking now, as at the guest's check-out.
-   * @param bookingId - Booking identifier.
-   * @returns Ended key cards.
-   */
-  endGuestKeyCards(bookingId: number | null): Promise<Credential[]> {
-    const endedAt = this.now();
-    const usable = this.getKeyCardsOfBooking(bookingId).filter((credential) =>
-      credential.isUsableAt(endedAt),
-    );
-    if (!usable.length) return Promise.resolve([]);
-    return this.saveChangedCredentials(
-      usable.map((credential) => credential.endAt(endedAt)),
-    );
   }
 
   /**
@@ -403,10 +311,19 @@ export class AccessControlStore {
     const { credentialId, reason, note } = command;
     const credential = this.getCredentialById(credentialId);
     if (!credential) throw new AccessControlError('not-found');
-    const [revoked] = await this.saveChangedCredentials([
-      credential.revoke({ reason, note, at: this.now(), by: demoOperator }),
-    ]);
-    return revoked!;
+    credential.revoke({
+      reason,
+      note,
+      at: this.now(),
+      by: String(environment.demoOperatorId),
+    });
+    return this.saveCredential(
+      this.accessControlApi.revokeCredential(credentialId, {
+        reason,
+        note: note || null,
+        operatorId: environment.demoOperatorId,
+      }),
+    );
   }
 
   /**
@@ -418,25 +335,42 @@ export class AccessControlStore {
   async replaceCredential(credentialId: number): Promise<Credential> {
     const credential = this.getCredentialById(credentialId);
     if (!credential) throw new AccessControlError('not-found');
-    const replacedAt = this.now();
-    const revoked = credential.revoke({
+    credential.revoke({
       reason: 'replaced',
-      at: replacedAt,
-      by: demoOperator,
+      at: this.now(),
+      by: String(environment.demoOperatorId),
     });
     const cardId = await this.encodeKeyCard();
-    await this.saveChangedCredentials([revoked]);
-    const [replacement] = await this.saveNewCredentials([
-      new Credential({
-        ...credential,
-        id: null,
+    const replacement = await this.saveCredential(
+      this.accessControlApi.replaceCredential(credentialId, {
         cardId,
-        validFrom:
-          credential.validFrom > replacedAt ? credential.validFrom : replacedAt,
-        issuedAt: replacedAt,
-        issuedBy: demoOperator,
+        operatorId: environment.demoOperatorId,
       }),
-    ]);
-    return replacement!;
+    );
+    // The replaced credential is now revoked on the platform
+    await this.fetchAccessControl();
+    return this.getCredentialById(replacement.id) ?? replacement;
+  }
+
+  /**
+   * Sends an operation that answers one credential and keeps it in local state.
+   * @param request - Encode, revoke or replace request.
+   */
+  private saveCredential(
+    request: Observable<HttpResponse<CredentialResource>>,
+  ): Promise<Credential> {
+    return this.trackSaving(
+      firstValueFrom(request).then((response) => {
+        const saved = CredentialAssembler.toEntityFromResource(response.body!);
+        this.credentials.update((credentials) =>
+          credentials.some((entry) => entry.id === saved.id)
+            ? credentials.map((entry) =>
+                entry.id === saved.id ? saved : entry,
+              )
+            : [saved, ...credentials],
+        );
+        return saved;
+      }),
+    );
   }
 }

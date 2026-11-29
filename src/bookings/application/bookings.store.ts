@@ -8,9 +8,10 @@ import {
   untracked,
   WritableSignal,
 } from '@angular/core';
-import { firstValueFrom, Observable } from 'rxjs';
+import { firstValueFrom, map, Observable } from 'rxjs';
+import { environment } from '../../environments/environment';
+import { errorCodeOf } from '../../shared/infrastructure/problem-details';
 import { AccessControlStore } from '../../access-control/application/access-control.store';
-import { IssueGuestKeyCardsCommand } from '../../access-control/domain/issue-guest-key-cards.command';
 import { RoomsStore } from '../../rooms/application/rooms.store';
 import { CancelBookingCommand } from '../domain/cancel-booking.command';
 import { CheckInBookingCommand } from '../domain/check-in-booking.command';
@@ -18,8 +19,14 @@ import { CheckOutBookingCommand } from '../domain/check-out-booking.command';
 import { Booking, PaymentStatus } from '../domain/model/booking.entity';
 import { BookingsError } from '../domain/model/bookings.error';
 import { Payment } from '../domain/model/payment.entity';
-import { BookingAssembler } from '../infrastructure/booking.assembler';
-import { BookingsApiService } from '../infrastructure/bookings-api.service';
+import {
+  BookingAssembler,
+  BookingResource,
+} from '../infrastructure/booking.assembler';
+import {
+  BookingsApiService,
+  StayResource,
+} from '../infrastructure/bookings-api.service';
 import { PaymentAssembler } from '../infrastructure/payment.assembler';
 
 /** Operator recorded in booking status changes until IAM is implemented. */
@@ -237,13 +244,27 @@ export class BookingsStore {
     return request
       .catch((error) => {
         this.recordError(error);
-        throw error;
+        throw BookingsStore.toBookingsError(error);
       })
       .finally(() => this.saving.set(false));
   }
 
   /**
-   * Creates a pending booking with the property's next booking code and its quoted total, then refreshes room availability.
+   * Turns the problem detail of a refused request into the error that the views explain, such as
+   * `RoomUnavailable` into `room-unavailable`; other failures stay as they are.
+   */
+  private static toBookingsError(error: unknown): unknown {
+    const code = errorCodeOf(error);
+    if (!code) return error;
+    if (code === 'BookingNotFound') return new BookingsError('not-found');
+    return new BookingsError(
+      code.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase(),
+    );
+  }
+
+  /**
+   * Creates a pending booking; the platform gives it the next booking code of the property and
+   * prices it from the daily rates of its rate plan. Then refreshes room availability.
    * @param booking - Booking entity to persist.
    * @returns Created booking.
    * @throws BookingsError When a business rule is violated.
@@ -253,33 +274,25 @@ export class BookingsStore {
     this.ensureBookable(booking);
     const propertyId = this.currentPropertyId()!;
     return this.trackSaving(
-      firstValueFrom(this.bookingsApi.getLatestBooking(propertyId))
-        .then((response) => {
-          const [latestBooking] =
-            BookingAssembler.toEntitiesFromResponse(response);
-          const newBooking = new Booking({
-            ...booking,
-            propertyId,
-            code: Booking.nextCode(propertyId, latestBooking?.code),
-            status: 'pending',
-            totalAmount: this.quoteTotal(booking),
-            createdAt: new Date().toISOString().slice(0, 10),
-          });
-          return firstValueFrom(this.bookingsApi.createBooking(newBooking));
-        })
-        .then((response) => {
-          const newBooking = BookingAssembler.toEntityFromResource(
-            response.body!,
-          );
-          this.bookings.update((bookings) => [...bookings, newBooking]);
-          this.roomsStore.fetchRoomAssignments();
-          return newBooking;
-        }),
+      firstValueFrom(
+        this.bookingsApi.createBooking(
+          propertyId,
+          BookingAssembler.toSaveResourceFromEntity(booking),
+        ),
+      ).then((response) => {
+        const newBooking = BookingAssembler.toEntityFromResource(
+          response.body!,
+        );
+        this.bookings.update((bookings) => [...bookings, newBooking]);
+        this.roomsStore.fetchRoomAssignments();
+        return newBooking;
+      }),
     );
   }
 
   /**
-   * Updates a pending or confirmed booking, quoting a new total when its room type, rate plan, or nights change.
+   * Updates a pending or confirmed booking; the platform prices it again when its room type,
+   * rate plan or nights change.
    * @param booking - Booking entity with updated data.
    * @returns Updated booking.
    * @throws BookingsError When a business rule is violated.
@@ -290,41 +303,48 @@ export class BookingsStore {
     if (!currentBooking.isEditable) throw new BookingsError('not-editable');
     booking.validate();
     this.ensureBookable(booking, currentBooking);
-    const updatedBooking = new Booking({
-      ...booking,
-      propertyId: currentBooking.propertyId,
-      code: currentBooking.code,
-      status: currentBooking.status,
-      createdAt: currentBooking.createdAt,
-      totalAmount: booking.hasSamePricingAs(currentBooking)
-        ? currentBooking.totalAmount
-        : this.quoteTotal(booking),
-    });
-    return this.saveChanges(updatedBooking);
+    return this.saveChanges(
+      this.bookingsApi.updateBooking(
+        currentBooking.id!,
+        currentBooking.version,
+        BookingAssembler.toSaveResourceFromEntity(booking),
+      ),
+    );
   }
 
   /**
-   * Persists a changed booking, replaces it in local state, and refreshes room availability.
-   * @param booking - Changed booking.
+   * Sends a change of a booking, replaces it in local state and refreshes room availability. A
+   * booking that someone else changed meanwhile is read again, so the next attempt uses it.
+   * @param request - Request that answers the changed booking.
    * @returns Persisted booking.
    */
-  private saveChanges(booking: Booking): Promise<Booking> {
+  private saveChanges(
+    request: Observable<HttpResponse<BookingResource>>,
+  ): Promise<Booking> {
     return this.trackSaving(
-      firstValueFrom(this.bookingsApi.updateBooking(booking)).then(
-        (response) => {
-          const savedBooking = BookingAssembler.toEntityFromResource(
-            response.body!,
-          );
-          this.bookings.update((bookings) =>
-            bookings.map((entry) =>
-              entry.id === savedBooking.id ? savedBooking : entry,
-            ),
-          );
-          this.roomsStore.fetchRoomAssignments();
-          return savedBooking;
-        },
+      firstValueFrom(request).then((response) =>
+        this.replaceBooking(response.body!),
+      ),
+    ).catch((error) => {
+      if (
+        error instanceof BookingsError &&
+        error.code === 'concurrency-conflict'
+      )
+        this.fetchBookings();
+      throw error;
+    });
+  }
+
+  /** @returns the booking of a resource, after replacing it in local state. */
+  private replaceBooking(resource: BookingResource): Booking {
+    const savedBooking = BookingAssembler.toEntityFromResource(resource);
+    this.bookings.update((bookings) =>
+      bookings.map((entry) =>
+        entry.id === savedBooking.id ? savedBooking : entry,
       ),
     );
+    this.roomsStore.fetchRoomAssignments();
+    return savedBooking;
   }
 
   /**
@@ -348,6 +368,7 @@ export class BookingsStore {
 
   /**
    * Records a payment received for a booking that still accepts payments, up to its balance due.
+   * Each attempt sends its own idempotency key, so a retried request never charges twice.
    * @param payment - Payment entity to persist.
    * @returns Recorded payment.
    * @throws BookingsError When a business rule is violated.
@@ -359,27 +380,43 @@ export class BookingsStore {
     payment.validate();
     if (payment.amount > this.getBalanceDue(booking))
       throw new BookingsError('payment-exceeds-balance');
-    const newPayment = new Payment({
-      ...payment,
-      propertyId: booking.propertyId,
-      recordedBy: demoOperator,
-    });
+    const idempotencyKey = crypto.randomUUID();
     return this.trackSaving(
-      firstValueFrom(this.bookingsApi.createPayment(newPayment)).then(
-        (response) => {
-          const savedPayment = PaymentAssembler.toEntityFromResource(
-            response.body!,
-          );
-          this.payments.update((payments) => [...payments, savedPayment]);
-          return savedPayment;
-        },
-      ),
+      firstValueFrom(
+        this.bookingsApi.createPayment(
+          booking.id!,
+          booking.version,
+          idempotencyKey,
+          {
+            amount: payment.amount,
+            method: payment.method,
+            paidAt: payment.paidAt || null,
+            reference: payment.reference || null,
+            recordedBy: environment.demoOperatorId,
+          },
+        ),
+      ).then((response) => {
+        const savedPayment = PaymentAssembler.toEntityFromResource(
+          response.body!.payment,
+        );
+        this.payments.update((payments) => [...payments, savedPayment]);
+        // The payment changed the version of the booking
+        this.refreshBooking(booking.id!);
+        return savedPayment;
+      }),
     );
   }
 
+  /** Reads a booking again from the platform. */
+  private refreshBooking(bookingId: number): Promise<Booking | void> {
+    return firstValueFrom(this.bookingsApi.getBooking(bookingId))
+      .then((response) => this.replaceBooking(response.body!))
+      .catch((error) => this.recordError(error));
+  }
+
   /**
-   * Checks in the guest of a confirmed booking after verifying their identity document,
-   * then registers the encoded key cards with Access Control.
+   * Checks in the guest of a confirmed booking after verifying their identity document. The
+   * platform issues the encoded key cards with the check-in, or rejects both.
    * @param command - Check-in command.
    * @returns Checked-in booking.
    * @throws BookingsError When the booking cannot be checked in or no key card was encoded.
@@ -392,31 +429,32 @@ export class BookingsStore {
       documentVerified,
       keyCardIds,
     } = command;
-    const checkedInBooking = this.requireBooking(bookingId).checkIn({
+    const booking = this.requireBooking(bookingId);
+    booking.checkIn({
       today: this.today(),
       documentType,
       documentNumber,
       documentVerified,
       at: new Date().toISOString(),
-      by: demoOperator,
+      by: String(environment.demoOperatorId),
     });
     if (!keyCardIds.length) throw new BookingsError('key-card-required');
-    const savedBooking = await this.saveChanges(checkedInBooking);
-    await this.accessControlStore.issueGuestKeyCards(
-      new IssueGuestKeyCardsCommand({
-        bookingId: savedBooking.id,
-        bookingCode: savedBooking.code,
-        roomId: savedBooking.roomId,
-        holderName: savedBooking.guestName,
-        checkOutDate: savedBooking.checkOutDate,
-        cardIds: keyCardIds,
+    const savedBooking = await this.saveStay(
+      this.bookingsApi.checkIn(booking.id!, booking.version, {
+        documentType,
+        documentNumber,
+        documentVerified,
+        keyCardIds,
+        operatorId: environment.demoOperatorId,
       }),
     );
+    void this.accessControlStore.fetchAccessControl();
     return savedBooking;
   }
 
   /**
-   * Checks out the guest of a checked-in booking once its balance is paid, then ends its key cards.
+   * Checks out the guest of a checked-in booking once its balance is paid. The platform ends its
+   * key cards and leaves the room for housekeeping.
    * @param command - Check-out command.
    * @returns Checked-out booking.
    * @throws BookingsError When the booking cannot be checked out.
@@ -424,17 +462,48 @@ export class BookingsStore {
   async checkOutBooking(command: CheckOutBookingCommand): Promise<Booking> {
     const { bookingId, roomCondition, note } = command;
     const booking = this.requireBooking(bookingId);
-    const savedBooking = await this.saveChanges(
-      booking.checkOut({
-        balanceDue: this.getBalanceDue(booking),
+    booking.checkOut({
+      balanceDue: this.getBalanceDue(booking),
+      roomCondition,
+      note,
+      at: new Date().toISOString(),
+      by: String(environment.demoOperatorId),
+    });
+    const savedBooking = await this.saveStay(
+      this.bookingsApi.checkOut(booking.id!, booking.version, {
         roomCondition,
-        note,
-        at: new Date().toISOString(),
-        by: demoOperator,
+        departureNote: note || null,
+        operatorId: environment.demoOperatorId,
       }),
     );
-    await this.accessControlStore.endGuestKeyCards(savedBooking.id);
+    void this.accessControlStore.fetchAccessControl();
+    void this.roomsStore.fetchStatusPeriods();
     return savedBooking;
+  }
+
+  /** Sends a check-in or check-out and keeps the booking it answers. */
+  private saveStay(
+    request: Observable<HttpResponse<StayResource>>,
+  ): Promise<Booking> {
+    return this.saveChanges(
+      request.pipe(
+        map((response) => response.clone({ body: response.body!.booking })),
+      ),
+    );
+  }
+
+  /**
+   * Asks the platform to move a booking to another status.
+   * @param booking - Booking to change.
+   * @param resource - Target status, and the reason of a cancellation.
+   */
+  private transition(booking: Booking, resource: object): Promise<Booking> {
+    return this.saveChanges(
+      this.bookingsApi.transitionBooking(booking.id!, booking.version, {
+        ...resource,
+        operatorId: environment.demoOperatorId,
+      }),
+    );
   }
 
   /**
@@ -443,12 +512,12 @@ export class BookingsStore {
    * @throws BookingsError When the booking cannot be confirmed.
    */
   confirmBooking(bookingId: number): Promise<Booking> {
-    return this.saveChanges(
-      this.requireBooking(bookingId).confirm(
-        new Date().toISOString(),
-        demoOperator,
-      ),
+    const booking = this.requireBooking(bookingId);
+    booking.confirm(
+      new Date().toISOString(),
+      String(environment.demoOperatorId),
     );
+    return this.transition(booking, { status: 'confirmed' });
   }
 
   /**
@@ -458,14 +527,18 @@ export class BookingsStore {
    */
   cancelBooking(command: CancelBookingCommand): Promise<Booking> {
     const { bookingId, reason, note } = command;
-    return this.saveChanges(
-      this.requireBooking(bookingId).cancel({
-        reason,
-        note,
-        at: new Date().toISOString(),
-        by: demoOperator,
-      }),
-    );
+    const booking = this.requireBooking(bookingId);
+    booking.cancel({
+      reason,
+      note,
+      at: new Date().toISOString(),
+      by: String(environment.demoOperatorId),
+    });
+    return this.transition(booking, {
+      status: 'cancelled',
+      cancellationReason: reason,
+      cancellationNote: note || null,
+    });
   }
 
   /**
@@ -474,13 +547,13 @@ export class BookingsStore {
    * @throws BookingsError When the booking cannot be marked as no-show.
    */
   markNoShow(bookingId: number): Promise<Booking> {
-    return this.saveChanges(
-      this.requireBooking(bookingId).markNoShow(
-        this.today(),
-        new Date().toISOString(),
-        demoOperator,
-      ),
+    const booking = this.requireBooking(bookingId);
+    booking.markNoShow(
+      this.today(),
+      new Date().toISOString(),
+      String(environment.demoOperatorId),
     );
+    return this.transition(booking, { status: 'no-show' });
   }
 
   /**
@@ -489,11 +562,10 @@ export class BookingsStore {
    * @throws BookingsError When the booking cannot be restored.
    */
   restoreBooking(bookingId: number): Promise<Booking> {
-    const restoredBooking = this.requireBooking(bookingId).restore(
-      this.today(),
-    );
+    const booking = this.requireBooking(bookingId);
+    const restoredBooking = booking.restore(this.today());
     if (!this.isRoomAvailable(restoredBooking.roomId, restoredBooking))
       throw new BookingsError('room-unavailable');
-    return this.saveChanges(restoredBooking);
+    return this.transition(booking, { status: 'pending' });
   }
 }

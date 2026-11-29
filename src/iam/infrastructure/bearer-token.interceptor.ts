@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { SessionStore } from '../application/session.store';
+import { I18nService } from '../../shared/presentation/i18n.service';
 
 /**
  * Adds the JWT of the current session to the requests sent to the Hostera RESTful API,
@@ -15,10 +16,14 @@ export const bearerTokenInterceptor: HttpInterceptorFn = (request, next) => {
   const router = inject(Router);
   const toHosteraApi = request.url.startsWith(environment.hosteraApiUrl);
   const token = session.token();
-  const authorized =
-    toHosteraApi && token
-      ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
-      : request;
+  // The API answers its errors in the language of the workspace
+  const headers: Record<string, string> = toHosteraApi
+    ? { 'Accept-Language': inject(I18nService).locale() }
+    : {};
+  if (toHosteraApi && token) headers['Authorization'] = `Bearer ${token}`;
+  const authorized = Object.keys(headers).length
+    ? request.clone({ setHeaders: headers })
+    : request;
   return next(authorized).pipe(
     catchError((error: unknown) => {
       if (

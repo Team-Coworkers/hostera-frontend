@@ -3,5 +3,5 @@
   "property": "Active property",
   "new-booking": "New booking",
   "no-properties": "No properties are configured.",
-  "connection": "The mock API is unavailable. Start the server and try again."
+  "connection": "Hostera could not be reached. Check your connection and try again."
 }

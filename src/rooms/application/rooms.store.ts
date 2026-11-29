@@ -563,15 +563,18 @@ export class RoomsStore {
     this.ensureKnownRoomTypes(ratePlan);
     this.ensureUniqueRatePlanName(ratePlan);
     return this.trackSaving(
-      firstValueFrom(this.roomsApi.createRatePlan(ratePlan)).then(
-        (response) => {
-          const newRatePlan = RatePlanAssembler.toEntityFromResource(
-            response.body!,
-          );
-          this.ratePlans.update((entries) => [...entries, newRatePlan]);
-          return newRatePlan;
-        },
-      ),
+      firstValueFrom(
+        this.roomsApi.createRatePlan({
+          propertyId: ratePlan.propertyId,
+          ...RatePlanAssembler.toResourceFromEntity(ratePlan),
+        }),
+      ).then((response) => {
+        const newRatePlan = RatePlanAssembler.toEntityFromResource(
+          response.body!,
+        );
+        this.ratePlans.update((entries) => [...entries, newRatePlan]);
+        return newRatePlan;
+      }),
     );
   }
 
@@ -586,7 +589,12 @@ export class RoomsStore {
     this.ensureKnownRoomTypes(ratePlan);
     this.ensureUniqueRatePlanName(ratePlan);
     return this.trackSaving(
-      firstValueFrom(this.roomsApi.updateRatePlan(ratePlan)).then((response) =>
+      firstValueFrom(
+        this.roomsApi.updateRatePlan({
+          id: ratePlan.id,
+          ...RatePlanAssembler.toResourceFromEntity(ratePlan),
+        }),
+      ).then((response) =>
         this.replaceEntity(
           this.ratePlans,
           RatePlanAssembler.toEntityFromResource(response.body!),
@@ -609,69 +617,31 @@ export class RoomsStore {
       throw new RoomsError('not-found');
     if (!ratePlan.appliesTo(roomTypeId))
       throw new RoomsError('room-type-not-in-plan');
-    const nights = DailyRate.nightsBetween(startDate, endDate);
-
-    const created: DailyRate[] = [];
-    const updated: DailyRate[] = [];
-    const deleted: DailyRate[] = [];
-    for (const date of nights) {
-      const dailyRate = this.getDailyRate(roomTypeId, ratePlanId, date);
-      if (useBaseRate) {
-        if (dailyRate) deleted.push(dailyRate);
-        continue;
-      }
-      const newDailyRate = new DailyRate({
-        id: dailyRate?.id ?? null,
+    DailyRate.nightsBetween(startDate, endDate);
+    if (!useBaseRate)
+      new DailyRate({
         propertyId: this.currentPropertyId(),
         ratePlanId,
         roomTypeId,
-        date,
+        date: startDate,
         amount: amount ?? 0,
-      });
-      newDailyRate.validate();
-      if (dailyRate) updated.push(newDailyRate);
-      else created.push(newDailyRate);
-    }
-    const request = Promise.all([
-      ...deleted.map((dailyRate) =>
-        firstValueFrom(this.roomsApi.deleteDailyRate(dailyRate.id!)),
-      ),
-      ...updated.map((dailyRate) =>
-        firstValueFrom(this.roomsApi.updateDailyRate(dailyRate)),
-      ),
-      ...created.map((dailyRate) =>
-        firstValueFrom(this.roomsApi.createDailyRate(dailyRate)),
-      ),
-    ])
-      .then((responses) => {
-        const deletedIds = deleted.map((dailyRate) => dailyRate.id);
-        this.dailyRates.update((dailyRates) => [
-          ...dailyRates
-            .filter((dailyRate) => !deletedIds.includes(dailyRate.id))
-            .map(
-              (dailyRate) =>
-                updated.find((entry) => entry.id === dailyRate.id) ?? dailyRate,
-            ),
-          ...responses
-            .slice(deleted.length + updated.length)
-            .map((response) =>
-              DailyRateAssembler.toEntityFromResource(
-                (response as HttpResponse<object>).body!,
-              ),
-            ),
-        ]);
-      })
-      .catch((error) => {
-        // Partial writes may have succeeded; reload the persisted daily rates.
-        this.fetchDailyRates();
-        throw error;
-      });
+      }).validate();
+    // One request changes the whole range; the platform keeps one daily rate per night
+    const request = firstValueFrom(
+      this.roomsApi.setDailyRates(ratePlanId, {
+        roomTypeId,
+        startDate,
+        endDate,
+        amount: useBaseRate ? null : amount,
+      }),
+    ).then(() => this.fetchDailyRates());
     return this.trackSaving(request);
   }
 
   /**
    * Sets or releases a room's operational status over a date range.
-   * Existing periods inside the range are removed, trimmed, or split so that periods never overlap.
+   * The platform removes, trims or splits the periods inside the range, so periods never overlap,
+   * and refuses the days that a booking holds.
    * @param command - Set-room-status command.
    * @throws RoomsError When a business rule is violated.
    */
@@ -680,21 +650,18 @@ export class RoomsStore {
     if (!this.getRoomById(roomId)) throw new RoomsError('not-found');
     if (!SetRoomStatusCommand.statuses.includes(status))
       throw new RoomsError('invalid-status');
-    const newStatusPeriod =
-      status === 'available'
-        ? null
-        : new StatusPeriod({
-            propertyId: this.currentPropertyId(),
-            roomId,
-            status,
-            startDate,
-            endDate,
-            reason,
-          });
-    if (newStatusPeriod) newStatusPeriod.validate();
+    if (status !== 'available')
+      new StatusPeriod({
+        propertyId: this.currentPropertyId(),
+        roomId,
+        status,
+        startDate,
+        endDate,
+        reason,
+      }).validate();
     else StatusPeriod.validateDateRange(startDate, endDate);
     if (
-      newStatusPeriod &&
+      status !== 'available' &&
       this.roomAssignments().some(
         (roomAssignment) =>
           roomAssignment.roomId === roomId &&
@@ -702,58 +669,14 @@ export class RoomsStore {
       )
     )
       throw new RoomsError('booking-controlled');
-
-    const created: StatusPeriod[] = [];
-    const updated: StatusPeriod[] = [];
-    const deleted: StatusPeriod[] = [];
-    for (const statusPeriod of this.statusPeriods()) {
-      if (
-        statusPeriod.roomId !== roomId ||
-        !statusPeriod.overlaps(startDate, endDate)
-      )
-        continue;
-      const remaining = statusPeriod.withoutDays(startDate, endDate);
-      const kept = remaining.find((entry) => entry.id === statusPeriod.id);
-      if (kept) updated.push(kept);
-      else deleted.push(statusPeriod);
-      created.push(...remaining.filter((entry) => entry.id === null));
-    }
-    if (newStatusPeriod) created.push(newStatusPeriod);
-    const request = Promise.all([
-      ...deleted.map((statusPeriod) =>
-        firstValueFrom(this.roomsApi.deleteStatusPeriod(statusPeriod.id!)),
-      ),
-      ...updated.map((statusPeriod) =>
-        firstValueFrom(this.roomsApi.updateStatusPeriod(statusPeriod)),
-      ),
-    ])
-      .then(() =>
-        Promise.all(
-          created.map((statusPeriod) =>
-            firstValueFrom(this.roomsApi.createStatusPeriod(statusPeriod)),
-          ),
-        ),
-      )
-      .then((responses) => {
-        const deletedIds = deleted.map((statusPeriod) => statusPeriod.id);
-        this.statusPeriods.update((statusPeriods) => [
-          ...statusPeriods
-            .filter((statusPeriod) => !deletedIds.includes(statusPeriod.id))
-            .map(
-              (statusPeriod) =>
-                updated.find((entry) => entry.id === statusPeriod.id) ??
-                statusPeriod,
-            ),
-          ...responses.map((response) =>
-            StatusPeriodAssembler.toEntityFromResource(response.body!),
-          ),
-        ]);
-      })
-      .catch((error) => {
-        // Partial writes may have succeeded; reload the persisted periods.
-        this.fetchStatusPeriods();
-        throw error;
-      });
+    const request = firstValueFrom(
+      this.roomsApi.setRoomStatus(roomId, {
+        status,
+        startDate,
+        endDate,
+        reason,
+      }),
+    ).then(() => this.fetchStatusPeriods());
     return this.trackSaving(request);
   }
 }

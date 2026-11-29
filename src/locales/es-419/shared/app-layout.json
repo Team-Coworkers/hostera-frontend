@@ -6,5 +6,9 @@
   "access-control": "Control de acceso",
   "navigation": "Navegación principal",
   "operator-role": "Gerente de operaciones",
-  "sign-out": "Cerrar sesión"
+  "sign-out": "Cerrar sesión",
+  "roles": {
+    "OperationsManager": "Gerente de operaciones",
+    "Operator": "Operador"
+  }
 }

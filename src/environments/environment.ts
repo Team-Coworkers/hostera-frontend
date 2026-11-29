@@ -17,14 +17,16 @@ export const environment = {
   statusPeriodsEndpointPath: '/status-periods',
   bookingsEndpointPath: '/bookings',
   paymentsEndpointPath: '/payments',
-  credentialsEndpointPath: '/credentials',
+  credentialsEndpointPath: '/rfid-credentials',
   staffMembersEndpointPath: '/staff-members',
   accessEventsEndpointPath: '/access-events',
   ratePlansEndpointPath: '/rate-plans',
   dailyRatesEndpointPath: '/daily-rates',
   /** IAM endpoints of the Spring Boot RESTful API (sign-up and sign-in with JWT). */
   usersEndpointPath: '/users',
-  tokensEndpointPath: '/tokens',
+  authenticationEndpointPath: '/authentication',
+  /** Staff member recorded as the operator of the changes made from the workspace. */
+  demoOperatorId: 1,
   /** True once hosteraApiUrl points to the RESTful API: the workspace then requires signing in. */
   authenticationEnabled: false,
   /** Nager.Date, the third-party public holidays API, and the properties' country. */

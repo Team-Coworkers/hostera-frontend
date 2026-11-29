@@ -3,5 +3,5 @@
   "property": "Establecimiento activo",
   "new-booking": "Nueva reserva",
   "no-properties": "No hay establecimientos configurados.",
-  "connection": "La API simulada no está disponible. Inicia el servidor e inténtalo de nuevo."
+  "connection": "No se pudo conectar con Hostera. Revisa tu conexión e inténtalo de nuevo."
 }

@@ -31,7 +31,7 @@
     "full-board": "Pensión completa"
   },
   "errors": {
-    "connection": "La API simulada no está disponible. Inicia el servidor e inténtalo de nuevo.",
+    "connection": "No se pudo conectar con Hostera. Revisa tu conexión e inténtalo de nuevo.",
     "no-properties": "No hay establecimientos configurados.",
     "required-fields": "Completa todos los campos obligatorios.",
     "invalid-capacity": "Ingresa una capacidad entre 1 y 12 huéspedes.",
