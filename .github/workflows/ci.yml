@@ -1,0 +1,26 @@
+name: CI
+
+# Builds the workspace on every work branch, so a change that breaks the build is seen before it
+# reaches develop. The deployment to GitHub Pages stays in pages.yml, from main.
+on:
+  push:
+    branches: [develop, 'feature/**', 'fix/**', 'chore/**']
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run format:check
+
+      - run: npm run build
