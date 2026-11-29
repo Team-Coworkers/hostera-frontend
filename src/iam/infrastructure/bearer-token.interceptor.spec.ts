@@ -11,6 +11,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { environment } from '../../environments/environment';
 import { SessionStore } from '../application/session.store';
+import { I18nService } from '../../shared/presentation/i18n.service';
 import { bearerTokenInterceptor } from './bearer-token.interceptor';
 
 describe('bearerTokenInterceptor', () => {
@@ -24,6 +25,7 @@ describe('bearerTokenInterceptor', () => {
         provideRouter([]),
         provideHttpClient(withInterceptors([bearerTokenInterceptor])),
         provideHttpClientTesting(),
+        { provide: I18nService, useValue: { locale: () => 'en' } },
       ],
     });
     http = TestBed.inject(HttpClient);
