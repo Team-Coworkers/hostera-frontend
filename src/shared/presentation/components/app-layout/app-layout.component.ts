@@ -65,9 +65,16 @@ export class AppLayoutComponent {
 
   /** Signed-in user, or the demonstration operator when the workspace runs on sample data. */
   protected readonly currentOperator = computed(() => {
-    const username = this.session.username();
-    if (!username) return { name: 'Lucía Martín', initials: 'LM' };
-    return { name: username, initials: username.slice(0, 2).toUpperCase() };
+    const name = this.session.fullName() || this.session.username();
+    if (!name) return { name: 'Lucía Martín', initials: 'LM', role: '' };
+    const initials = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join('')
+      .toUpperCase();
+    return { name, initials, role: this.session.role() };
   });
 
   /** Ends the session and returns to the sign-in view. */

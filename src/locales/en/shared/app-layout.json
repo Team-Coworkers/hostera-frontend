@@ -6,5 +6,9 @@
   "access-control": "Access control",
   "navigation": "Main navigation",
   "operator-role": "Operations manager",
-  "sign-out": "Sign out"
+  "sign-out": "Sign out",
+  "roles": {
+    "OperationsManager": "Operations manager",
+    "Operator": "Operator"
+  }
 }

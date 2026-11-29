@@ -9,30 +9,37 @@ export interface CredentialsResource {
   password: string;
 }
 
-/** Response of POST /users: the registered user and its roles. */
+export interface SignUpResource extends CredentialsResource {
+  fullName: string;
+}
+
 export interface UserResource {
   id: number;
   username: string;
-  roles: string[];
+  organizationId: number;
+  fullName: string;
+  role: string;
 }
 
-/** Response of POST /tokens: the signed-in user and its JWT bearer token. */
 export interface AuthenticatedUserResource {
   id: number;
   username: string;
+  fullName: string;
+  role: string;
+  organizationId: number;
   token: string;
 }
 
 /**
- * Client of the IAM endpoints of the Hostera RESTful API: sign-up creates the user and
- * sign-in returns the JWT that the bearer interceptor sends with every later request.
+ * Infrastructure gateway for the authentication endpoints of the RESTful API. Signing up starts a
+ * new organization whose operations manager is the new user.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthenticationApiService extends BaseApiService {
-  signUp(credentials: CredentialsResource): Observable<UserResource> {
+  signUp(resource: SignUpResource): Observable<UserResource> {
     return this.http.post<UserResource>(
-      `${this.baseUrl}${environment.usersEndpointPath}`,
-      credentials,
+      `${this.baseUrl}${environment.authenticationEndpointPath}/sign-up`,
+      resource,
     );
   }
 
@@ -40,7 +47,7 @@ export class AuthenticationApiService extends BaseApiService {
     credentials: CredentialsResource,
   ): Observable<AuthenticatedUserResource> {
     return this.http.post<AuthenticatedUserResource>(
-      `${this.baseUrl}${environment.tokensEndpointPath}`,
+      `${this.baseUrl}${environment.authenticationEndpointPath}/sign-in`,
       credentials,
     );
   }
