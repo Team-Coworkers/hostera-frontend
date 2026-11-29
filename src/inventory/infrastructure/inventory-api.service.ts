@@ -7,6 +7,28 @@ import { InventoryItemResource } from './inventory-item.assembler';
 import { PropertyResource } from './property.assembler';
 import { StorageLocationResource } from './storage-location.assembler';
 
+/** Request to move stock of an item between two storage locations. */
+export interface StockTransferRequest {
+  inventoryItemId: number;
+  fromLocationId: number;
+  toLocationId: number;
+  quantity: number;
+  note: string;
+  operator: string;
+}
+
+/** Stock transfer recorded by the RESTful API. */
+export interface StockTransferResource extends StockTransferRequest {
+  id: number;
+  propertyId: number;
+  reference: string;
+  inventoryItemName: string;
+  fromLocationName: string;
+  toLocationName: string;
+  unit: string;
+  transferredAt: string;
+}
+
 /**
  * Infrastructure gateway for Inventory bounded-context endpoints.
  */
@@ -34,6 +56,27 @@ export class InventoryApiService extends BaseApiService {
     propertyId: number,
   ): Observable<HttpResponse<InventoryItemResource[]>> {
     return this.inventoryItemsEndpoint.getAll({ propertyId });
+  }
+
+  /** @param id - The ID of the inventory item to fetch. */
+  getInventoryItem(id: number): Observable<HttpResponse<InventoryItemResource>> {
+    return this.inventoryItemsEndpoint.getById(id);
+  }
+
+  /**
+   * Moves stock of an item between two storage locations of a property, in one request.
+   * @param propertyId - Property whose storage locations are involved.
+   * @param resource - Item, origin, destination, quantity, note, and operator of the transfer.
+   */
+  transferStock(
+    propertyId: number,
+    resource: StockTransferRequest,
+  ): Observable<HttpResponse<StockTransferResource>> {
+    return this.http.post<StockTransferResource>(
+      `${this.baseUrl}${environment.propertiesEndpointPath}/${propertyId}/stock-transfers`,
+      resource,
+      { observe: 'response' },
+    );
   }
 
   /** @param resource - Inventory item resource payload. */

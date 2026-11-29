@@ -1,5 +1,6 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { errorCodeOf } from '../../shared/infrastructure/problem-details';
 import { AdjustStockCommand } from '../domain/adjust-stock.command';
 import { InventoryItem } from '../domain/model/inventory-item.entity';
 import { InventoryError } from '../domain/model/inventory.error';
@@ -207,6 +208,26 @@ export class InventoryStore {
     this.errors.update((errors) => [...errors, error]);
   }
 
+  /** Inventory error codes of the problem details of the RESTful API. */
+  private static readonly apiErrorCodes: Record<string, string> = {
+    InsufficientStock: 'insufficient-stock',
+    SameStorageLocation: 'invalid-destination',
+    InvalidTransferQuantity: 'invalid-quantity',
+    InventoryItemNotFound: 'not-found',
+    StorageLocationNotFound: 'location-required',
+  };
+
+  /**
+   * @param error - Error of a request.
+   * @returns The inventory error of a known problem of the API, or the error itself.
+   */
+  static toInventoryError(error: unknown): unknown {
+    const code = errorCodeOf(error);
+    return code && InventoryStore.apiErrorCodes[code]
+      ? new InventoryError(InventoryStore.apiErrorCodes[code])
+      : error;
+  }
+
   /**
    * Tracks a create, update, or delete request and records its errors.
    * @param request - Pending infrastructure request.
@@ -217,7 +238,7 @@ export class InventoryStore {
     return request
       .catch((error) => {
         this.recordError(error);
-        throw error;
+        throw InventoryStore.toInventoryError(error);
       })
       .finally(() => this.saving.set(false));
   }
@@ -254,21 +275,23 @@ export class InventoryStore {
     );
     this.ensureUniqueItemCode(inventoryItem);
     InventoryItem.validateQuantity(openingQuantity, inventoryItem.unit, true);
-    let newInventoryItem = inventoryItem.assignStorageLocation(
+    const newInventoryItem = inventoryItem.assignStorageLocation(
       primaryLocation.id!,
     );
-    if (openingQuantity > 0)
-      newInventoryItem = newInventoryItem.applyStockAdjustment({
-        ...this.createAdjustmentMetadata(),
-        operation: 'in',
-        quantity: openingQuantity,
-        locationId: primaryLocation.id,
-        locationName: primaryLocation.name,
-        reason: 'opening-stock',
-      });
+    // The API records the opening stock as an opening-stock adjustment at the primary location.
+    const resource =
+      openingQuantity > 0
+        ? {
+            ...newInventoryItem,
+            stocks: [],
+            adjustments: [],
+            openingQuantity,
+            operator: demoOperator,
+          }
+        : newInventoryItem;
     return this.trackSaving(
       firstValueFrom(
-        this.inventoryApi.createInventoryItem(newInventoryItem),
+        this.inventoryApi.createInventoryItem(resource),
       ).then((response) => {
         const createdInventoryItem =
           InventoryItemAssembler.toEntityFromResource(response.body!);
@@ -319,6 +342,33 @@ export class InventoryStore {
       command.operation === 'transfer'
         ? this.requireStorageLocation(command.destinationLocationId)
         : null;
+    if (command.operation === 'transfer') {
+      // Validates the transfer locally; the API moves the stock and records both adjustments.
+      inventoryItem.applyStockAdjustment({
+        ...command,
+        ...this.createAdjustmentMetadata(),
+        locationName: originLocation.name,
+        destinationLocationName: destinationLocation?.name,
+      });
+      return this.trackSaving(
+        firstValueFrom(
+          this.inventoryApi.transferStock(
+            inventoryItem.propertyId ?? this.currentPropertyId()!,
+            {
+            inventoryItemId: inventoryItem.id!,
+            fromLocationId: originLocation.id!,
+            toLocationId: destinationLocation!.id!,
+            quantity: command.quantity,
+            note: command.note,
+            operator: demoOperator,
+          }),
+        )
+          .then(() =>
+            firstValueFrom(this.inventoryApi.getInventoryItem(inventoryItem.id!)),
+          )
+          .then((response) => this.replaceInventoryItem(response.body!)),
+      );
+    }
     const adjustedInventoryItem = inventoryItem.applyStockAdjustment({
       ...command,
       ...this.createAdjustmentMetadata(),
