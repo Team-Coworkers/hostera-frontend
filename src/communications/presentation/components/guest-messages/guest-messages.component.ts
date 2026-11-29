@@ -27,7 +27,9 @@ import {
         id="guest-messages-title"
         class="flex align-items-center gap-2 m-0 text-base font-semibold"
       >
-        <mat-icon class="text-color-secondary" aria-hidden="true">mail</mat-icon>
+        <mat-icon class="text-color-secondary" aria-hidden="true"
+          >mail</mat-icon
+        >
         {{ i18n.t('communications.guest-messages.title') }}
       </h3>
       <p class="m-0 text-sm text-color-secondary line-height-3">
